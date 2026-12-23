@@ -17,17 +17,13 @@
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
 
-<!-- Modal de bienvenida -->
+  <!-- Modal de bienvenida -->
   <div id="welcomeModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
-    <div class="bg-white rounded-3xl max-w-xl w-full p-7 sm:p-10 shadow-2xl border border-teal-100 text-center">
-      <div class="inline-flex items-center gap-2 bg-teal-50 border border-teal-200 px-3 py-1 rounded-full mb-4">
-        <span class="w-2 h-2 rounded-full bg-teal-500 animate-pulse"></span>
-      </div>
-
-      <h1 class="text-4xl sm:text-5xl md:text-6xl font-black tracking-tight text-teal-700 mb-2">
+    <div class="bg-white rounded-3xl max-w-2xl w-full p-8 sm:p-12 shadow-2xl border border-teal-100 text-center">
+      <h1 class="text-5xl sm:text-6xl font-black tracking-tight text-teal-700 mb-2">
         STATFREE
       </h1>
-      <p class="text-base sm:text-lg text-slate-500 font-medium mb-5">
+      <p class="text-base sm:text-lg text-slate-500 font-medium mb-6">
         Estadística libre, visual e interactiva
       </p>
 
@@ -46,7 +42,7 @@
       </div>
 
       <button onclick="saveUsername()" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold text-base sm:text-lg py-3.5 rounded-2xl shadow-lg shadow-teal-600/25 transition">
-        INICIAR
+        Entrar sin contraseña
       </button>
     </div>
   </div>
@@ -118,7 +114,7 @@
           <span class="text-xs bg-teal-100 text-teal-800 px-2 py-0.5 rounded-full font-medium">EDA</span>
         </div>
         <h2 class="font-bold text-slate-900">Análisis Exploratorio</h2>
-        <p class="text-xs text-slate-500 mt-0.5">Carga flexible, limpieza y detector de variables.</p>
+        <p class="text-xs text-slate-500 mt-0.5">Edición, detector de variables y suma/promedio.</p>
       </button>
 
       <button onclick="switchPhase(2)" id="navPhase2" class="bg-white border-2 border-slate-200 hover:border-teal-300 rounded-2xl p-4 text-left transition shadow-sm">
@@ -242,28 +238,58 @@
         </div>
       </div>
 
-      <!-- Vista previa y detector de variables -->
-      <div id="previewCard" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hidden space-y-4">
+      <!-- Vista previa EDITABLE, Creador de Columnas y Detector de variables -->
+      <div id="previewCard" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hidden space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 class="font-bold text-slate-900">Vista previa y limpieza rápida</h3>
+            <h3 class="font-bold text-slate-900">2. Vista previa editable y limpieza rápida</h3>
             <p id="datasetSummary" class="text-xs text-slate-500"></p>
           </div>
           <span id="decimalBadge" class="text-xs bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full font-medium"></span>
         </div>
 
         <div id="missingWarning" class="hidden bg-amber-50 border border-amber-200 text-amber-800 text-xs rounded-xl p-3"></div>
-      <div class="overflow-x-auto border border-slate-200 rounded-xl max-h-64">
-        <table id="previewTable" class="w-full text-xs text-left"></table>
-      </div>
 
+        <!-- TABLA EDITABLE PRIMERO -->
         <div>
-          <h4 class="text-xs font-bold uppercase tracking-wider text-teal-700 mb-2">Asistente detector de tipo de variables</h4>
-          <div id="varDetectorGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
+          <p class="text-[11px] text-teal-700 mb-1.5 font-medium">✏️ Puedes hacer clic en cualquier celda para corregir un dato directamente (se guarda al instante).</p>
+          <div class="overflow-x-auto border border-slate-200 rounded-xl max-h-72">
+            <table id="previewTable" class="w-full text-xs text-left"></table>
+          </div>
         </div>
 
-        <div class="overflow-x-auto border border-slate-200 rounded-xl max-h-64">
-          <table id="previewTable" class="w-full text-xs text-left"></table>
+        <!-- CREADOR DE NUEVAS COLUMNAS (SUMA / PROMEDIO) -->
+        <div class="bg-teal-50/60 border border-teal-200 rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 class="text-sm font-bold text-teal-900">➕ Crear nueva columna (Suma o Promedio por dimensión)</h4>
+              <p class="text-xs text-slate-600">Marca las preguntas que quieras agrupar, elige la operación y ponle nombre.</p>
+            </div>
+            <div class="flex gap-1.5">
+              <button onclick="toggleCalcChecks(true)" class="text-[11px] bg-white border border-teal-200 hover:bg-teal-50 text-teal-800 px-2.5 py-1 rounded-lg font-medium">Marcar todas</button>
+              <button onclick="toggleCalcChecks(false)" class="text-[11px] bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 px-2.5 py-1 rounded-lg font-medium">Limpiar</button>
+            </div>
+          </div>
+
+          <div id="calcColList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5 max-h-44 overflow-y-auto bg-white border border-teal-100 rounded-xl p-2.5"></div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <select id="calcOp" class="border border-slate-300 bg-white rounded-xl px-3 py-2 text-xs font-medium">
+              <option value="sum">Suma total (Σ)</option>
+              <option value="mean">Promedio (x̄)</option>
+            </select>
+            <input id="calcName" type="text" placeholder="Nombre (ej: Dim_Alimentacion)" class="border border-slate-300 bg-white rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+            <button onclick="createCalculatedColumn()" class="bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold px-4 py-2 rounded-xl transition">
+              Crear columna
+            </button>
+          </div>
+          <p id="calcFeedback" class="text-xs font-medium hidden"></p>
+        </div>
+
+        <!-- ASISTENTE DETECTOR DE VARIABLES CON EJEMPLOS REALES -->
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-teal-700 mb-2">Asistente detector de tipo de variables (con datos reales)</h4>
+          <div id="varDetectorGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
         </div>
       </div>
     </section>
@@ -274,7 +300,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 class="text-lg font-bold text-slate-900">Fase 2: Análisis Univariado y Bivariado (Descriptivo)</h3>
-            <p class="text-xs text-slate-500">Sin pruebas inferenciales ni p-valor todavía: observa cómo se comportan tus variables.</p>
+            <p class="text-xs text-slate-500">Elige cualquier columna original o nueva (suma/promedio) que hayas creado.</p>
           </div>
           <button onclick="openVideo('Cómo leer tablas y gráficos descriptivos', 'En 60 segundos verás cuándo mirar el promedio y cuándo preferir la mediana o las frecuencias.')" class="text-xs bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 px-3 py-1.5 rounded-xl font-semibold">
             ▶ Ver en 60 seg
@@ -316,7 +342,7 @@
 
         <div>
           <h4 class="text-sm font-bold text-slate-800 mb-2">Tabla conjunta bivariada (Descriptiva)</h4>
-          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <div class="overflow-x-auto border border-slate-200 rounded-xl max-h-72">
             <table id="crosstabTable" class="w-full text-xs text-left"></table>
           </div>
         </div>
@@ -680,44 +706,85 @@
       const clean = values.filter(v => String(v).trim() !== '');
       const nums = clean.filter(v => !isNaN(parseFloat(String(v).replace(',', '.'))) && isFinite(String(v).replace(',', '.')));
       const low = name.toLowerCase();
-      if (/sexo|distrito|modalidad|diagnostico|turno|item/.test(low)) return 'Nominal';
+      if (/sexo|género|genero|distrito|modalidad|diagnostico|turno|item/.test(low)) return 'Nominal';
       if (/nivel|grado|estadio|anemia|likert/.test(low)) return 'Ordinal';
       if (nums.length === clean.length && clean.length > 0) return 'Numérica';
       return 'Nominal';
     }
 
+    function updateCell(r, c, val) {
+      state.data[r][c] = val;
+      refreshAnalysisViews();
+    }
+
     function setDataset(rows) {
       if (!rows || rows.length < 2) return;
       state.headers = rows[0].map((h, i) => String(h || `Var_${i+1}`));
-      state.data = rows.slice(1);
+      state.data = rows.slice(1).map(r => state.headers.map((_, c) => r[c] ?? ''));
       state.types = {};
-      let emptyCount = 0;
-      let commaDec = false;
 
       state.headers.forEach((h, c) => {
-        const vals = state.data.map(r => {
-          const v = r[c] ?? '';
-          if (String(v).trim() === '') emptyCount++;
-          if (/^\d+,\d+$/.test(String(v).trim())) commaDec = true;
-          return v;
-        });
+        const vals = state.data.map(r => r[c] ?? '');
         state.types[h] = detectType(h, vals);
       });
 
       document.getElementById('previewCard').classList.remove('hidden');
+      refreshAnalysisViews();
+    }
+
+    function refreshAnalysisViews() {
+      let emptyCount = 0;
+      let commaDec = false;
+
+      state.headers.forEach((h, c) => {
+        state.data.forEach(r => {
+          const v = String(r[c] ?? '').trim();
+          if (v === '') emptyCount++;
+          if (/^\d+,\d+$/.test(v)) commaDec = true;
+        });
+      });
+
       document.getElementById('datasetSummary').textContent = `${state.headers.length} variables · ${state.data.length} filas de datos`;
       document.getElementById('decimalBadge').textContent = commaDec ? 'Decimales: coma (,)' : 'Decimales: punto (.)';
 
       const warn = document.getElementById('missingWarning');
       if (emptyCount > 0) {
         warn.classList.remove('hidden');
-        warn.textContent = `⚠️ Se detectaron ${emptyCount} celdas vacías. Revísalas antes de inferir.`;
+        warn.textContent = `⚠️ Se detectaron ${emptyCount} celdas vacías. Puedes editarlas directamente en la tabla de abajo.`;
       } else warn.classList.add('hidden');
 
-            document.getElementById('varDetectorGrid').innerHTML = state.headers.map((h, c) => {
+      // Tabla editable (primeras 50 filas para fluidez)
+      document.getElementById('previewTable').innerHTML = `
+        <thead class="bg-teal-50 text-teal-900 sticky top-0">
+          <tr>${state.headers.map(h => `<th class="px-2 py-2 border-b border-slate-200 font-bold whitespace-nowrap">${h}</th>`).join('')}</tr>
+        </thead>
+        <tbody>
+          ${state.data.slice(0, 50).map((r, ri) => `
+            <tr class="hover:bg-slate-50">
+              ${state.headers.map((_, ci) => `
+                <td class="border-b border-slate-100 p-0.5 ${String(r[ci]??'').trim()==='' ? 'bg-amber-50' : ''}">
+                  <input value="${String(r[ci]??'').replace(/"/g, '&quot;')}" onchange="updateCell(${ri}, ${ci}, this.value)" class="w-full min-w-[70px] px-2 py-1 bg-transparent focus:bg-white focus:outline-none focus:ring-1 focus:ring-teal-500 rounded" />
+                </td>
+              `).join('')}
+            </tr>
+          `).join('')}
+        </tbody>
+      `;
+
+      // Lista de checkboxes para Suma/Promedio
+      document.getElementById('calcColList').innerHTML = state.headers.map((h, i) => `
+        <label class="flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer hover:bg-teal-50 rounded px-1.5 py-1 truncate">
+          <input type="checkbox" class="calc-col-check rounded text-teal-600 shrink-0" value="${i}" />
+          <span class="truncate" title="${h}">${h}</span>
+        </label>
+      `).join('');
+
+      // Detector de variables con valores reales
+      document.getElementById('varDetectorGrid').innerHTML = state.headers.map((h, c) => {
         const sampleVals = [...new Set(
           state.data.map(r => String(r[c] ?? '').trim()).filter(Boolean)
         )].slice(0, 4).join(', ');
+        const safeKey = h.replace(/'/g, "\\'");
 
         return `
           <div class="border border-slate-200 rounded-xl p-2.5 flex items-center justify-between gap-2 bg-slate-50">
@@ -730,7 +797,7 @@
                 ${state.types[h] === 'Numérica' ? 'Puedes sacar promedio' : 'Categorías / etiquetas'}
               </div>
             </div>
-            <select onchange="state.types['${h}']=this.value" class="text-xs border border-teal-200 bg-white rounded-lg px-2 py-1 text-teal-800 font-medium shrink-0">
+            <select onchange="state.types['${safeKey}']=this.value" class="text-xs border border-teal-200 bg-white rounded-lg px-2 py-1 text-teal-800 font-medium shrink-0">
               <option ${state.types[h]==='Numérica'?'selected':''}>Numérica</option>
               <option ${state.types[h]==='Nominal'?'selected':''}>Nominal</option>
               <option ${state.types[h]==='Ordinal'?'selected':''}>Ordinal</option>
@@ -739,22 +806,57 @@
         `;
       }).join('');
 
-
-      document.getElementById('previewTable').innerHTML = `
-        <thead class="bg-teal-50 text-teal-900">
-          <tr>${state.headers.map(h => `<th class="px-3 py-2 border-b border-slate-200 font-bold">${h}</th>`).join('')}</tr>
-        </thead>
-        <tbody>
-          ${state.data.slice(0, 20).map(r => `
-            <tr class="hover:bg-slate-50">${state.headers.map((_, c) => `<td class="px-3 py-1.5 border-b border-slate-100 ${!r[c] && r[c]!==0 ? 'bg-amber-50' : ''}">${r[c] ?? ''}</td>`).join('')}</tr>
-          `).join('')}
-        </tbody>
-      `;
-
+      // Actualizar selectores de Fase 2 conservando selección previa si existe
+      const v1Prev = document.getElementById('descVar1').value;
+      const v2Prev = document.getElementById('descVar2').value;
       const opts = state.headers.map(h => `<option value="${h}">${h}</option>`).join('');
       document.getElementById('descVar1').innerHTML = opts;
       document.getElementById('descVar2').innerHTML = opts;
-      if (state.headers.length > 1) document.getElementById('descVar2').selectedIndex = 1;
+      if (state.headers.includes(v1Prev)) document.getElementById('descVar1').value = v1Prev;
+      if (state.headers.includes(v2Prev)) document.getElementById('descVar2').value = v2Prev;
+      else if (state.headers.length > 1) document.getElementById('descVar2').selectedIndex = 1;
+    }
+
+    function toggleCalcChecks(checked) {
+      document.querySelectorAll('.calc-col-check').forEach(cb => cb.checked = checked);
+    }
+
+    function createCalculatedColumn() {
+      const checked = [...document.querySelectorAll('.calc-col-check:checked')].map(cb => parseInt(cb.value, 10));
+      const op = document.getElementById('calcOp').value;
+      const rawName = document.getElementById('calcName').value.trim();
+      const fb = document.getElementById('calcFeedback');
+      fb.classList.remove('hidden');
+
+      if (checked.length < 2) {
+        fb.className = 'text-xs font-medium text-rose-600';
+        fb.textContent = '⚠️ Selecciona al menos 2 columnas para calcular la suma o el promedio.';
+        return;
+      }
+
+      const newName = rawName || (op === 'sum' ? `Suma_${checked.length}_vars` : `Promedio_${checked.length}_vars`);
+      state.headers.push(newName);
+      state.types[newName] = 'Numérica';
+
+      state.data.forEach(row => {
+        const nums = checked
+          .map(ci => parseFloat(String(row[ci] ?? '').replace(',', '.')))
+          .filter(n => !isNaN(n));
+        if (nums.length === 0) {
+          row.push('');
+        } else {
+          const sum = nums.reduce((a, b) => a + b, 0);
+          const val = op === 'sum' ? sum : (sum / nums.length);
+          row.push(Number(val.toFixed(2)));
+        }
+      });
+
+      document.getElementById('calcName').value = '';
+      toggleCalcChecks(false);
+      fb.className = 'text-xs font-semibold text-teal-700';
+      fb.textContent = `✅ Columna "${newName}" creada correctamente (${op === 'sum' ? 'Suma' : 'Promedio'} de ${checked.length} variables). Ya está disponible en la Fase 2.`;
+      refreshAnalysisViews();
+      addXP(15);
     }
 
     function setInterpMode(m) {
@@ -821,7 +923,7 @@
       const rKeys = [...new Set(state.data.map(r => String(r[i1]??'')))];
       const cKeys = [...new Set(state.data.map(r => String(r[i2]??'')))];
       document.getElementById('crosstabTable').innerHTML = `
-        <thead class="bg-teal-50"><tr><th class="px-3 py-2 border-b">${v1} \\ ${v2}</th>${cKeys.map(c=>`<th class="px-3 py-2 border-b">${c}</th>`).join('')}</tr></thead>
+        <thead class="bg-teal-50 sticky top-0"><tr><th class="px-3 py-2 border-b">${v1} \\ ${v2}</th>${cKeys.map(c=>`<th class="px-3 py-2 border-b">${c}</th>`).join('')}</tr></thead>
         <tbody>${rKeys.map(rk => `<tr><td class="px-3 py-1.5 border-b font-semibold">${rk}</td>${cKeys.map(ck => {
           const cnt = state.data.filter(r => String(r[i1]??'')===rk && String(r[i2]??'')===ck).length;
           return `<td class="px-3 py-1.5 border-b">${cnt}</td>`;
