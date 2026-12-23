@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STATFREE — Estadística libre, visual e interactiva</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; }
+    .tab-active { background-color: #0d9488; color: #ffffff; border-color: #0d9488; }
+    .tab-inactive { background-color: #f0fdfa; color: #0f766e; border-color: #99f6e4; }
+    .phase-active { border-color: #0d9488; background-color: #f0fdfa; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Modal de bienvenida -->
+  <div id="welcomeModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-teal-100">
+      <div class="flex items-center gap-2 mb-2">
+        <span class="bg-teal-600 text-white font-bold px-2.5 py-1 rounded-lg text-sm">STATFREE</span>
+        <span class="text-xs text-teal-700 font-medium">Versión 1</span>
+      </div>
+      <h2 class="text-xl font-bold text-slate-900 mb-1">¡Bienvenido a STATFREE!</h2>
+      <p class="text-sm text-slate-500 mb-4">Estadística libre, visual e interactiva</p>
+      <blockquote class="border-l-4 border-teal-500 pl-3 italic text-slate-600 text-sm mb-5">
+        «Si torturas los datos lo suficiente, la naturaleza siempre confesará»
+        <footer class="mt-1 text-xs font-semibold not-italic text-teal-700">Premio Nobel: Ronald Coase</footer>
+      </blockquote>
+      <label class="block text-sm font-medium text-slate-700 mb-1">¿Cómo te llamas o qué apodo quieres usar en el ranking?</label>
+      <input id="usernameInput" type="text" placeholder="Ej: Ana_Enfermería" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 mb-4" />
+      <button onclick="saveUsername()" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-semibold py-2.5 rounded-xl transition">
+        Entrar sin contraseña
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal de microvideo -->
+  <div id="videoModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl">
+      <div class="flex justify-between items-center mb-3">
+        <h3 id="videoTitle" class="font-bold text-teal-800">Microvideo (60 seg)</h3>
+        <button onclick="closeVideo()" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
+      </div>
+      <div class="bg-teal-950 text-teal-100 rounded-xl p-8 text-center mb-3">
+        <div class="text-4xl mb-2">🎬</div>
+        <p id="videoDesc" class="text-sm text-teal-100/90">Aquí se incrustará tu cápsula corta de YouTube (Oculto/No listado) con carga diferida.</p>
+      </div>
+      <p class="text-xs text-slate-500 text-center">Has ganado <strong class="text-teal-700">+10 XP</strong> por revisar esta cápsula explicativa.</p>
+    </div>
+  </div>
+
+  <!-- Barra superior -->
+  <header class="bg-white border-b border-teal-100 sticky top-0 z-40">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-teal-600 text-white flex items-center justify-center font-black text-lg shadow-sm">S</div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-black text-lg tracking-tight text-slate-900">STATFREE</h1>
+            <span class="hidden sm:inline text-xs text-teal-700 bg-teal-50 border border-teal-200 px-2 py-0.5 rounded-full">estadística libre, visual e interactiva</span>
+          </div>
+          <p class="text-xs text-slate-500">Autora: <strong class="text-slate-700">Lic. Jacqueline Begazo Corahua</strong></p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3 text-xs sm:text-sm">
+        <button onclick="openRanking()" class="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 px-3 py-1.5 rounded-xl font-semibold transition flex items-center gap-1.5">
+          🏆 Ranking
+        </button>
+        <div class="bg-teal-50 border border-teal-200 text-teal-900 px-3 py-1.5 rounded-xl font-semibold flex items-center gap-2">
+          <span id="headerUser">Invitado</span>
+          <span class="bg-teal-600 text-white px-2 py-0.5 rounded-lg text-xs" id="headerXP">0 XP</span>
+        </div>
+        <button onclick="showWelcomeModal()" class="text-slate-400 hover:text-teal-700 text-xs underline">Cambiar nombre</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Portada con cita -->
+  <section class="bg-gradient-to-br from-teal-700 via-teal-600 to-cyan-700 text-white py-6 px-4">
+    <div class="max-w-6xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div>
+        <blockquote class="border-l-4 border-teal-200 pl-4 italic">
+          <p class="text-base md:text-lg font-medium">«Si torturas los datos lo suficiente, la naturaleza siempre confesará»</p>
+          <footer class="mt-1 text-xs md:text-sm text-teal-100 not-italic">Premio Nobel: Ronald Coase</footer>
+        </blockquote>
+      </div>
+      <div class="flex items-center gap-2 text-xs bg-white/15 backdrop-blur px-3 py-2 rounded-xl border border-white/20">
+        <span>Insignia actual:</span>
+        <strong id="headerBadge" class="text-amber-300">Explorador Novato</strong>
+      </div>
+    </div>
+  </section>
+
+  <!-- Navegación de 3 Fases -->
+  <main class="max-w-6xl w-full mx-auto px-4 py-6 flex-1">
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
+      <button onclick="switchPhase(1)" id="navPhase1" class="phase-active border-2 rounded-2xl p-4 text-left transition shadow-sm">
+        <div class="flex justify-between items-start mb-1">
+          <span class="text-xs font-bold uppercase tracking-wider text-teal-700">Fase 1</span>
+          <span class="text-xs bg-teal-100 text-teal-800 px-2 py-0.5 rounded-full font-medium">EDA</span>
+        </div>
+        <h2 class="font-bold text-slate-900">Análisis Exploratorio</h2>
+        <p class="text-xs text-slate-500 mt-0.5">Carga flexible, limpieza y detector de variables.</p>
+      </button>
+
+      <button onclick="switchPhase(2)" id="navPhase2" class="bg-white border-2 border-slate-200 hover:border-teal-300 rounded-2xl p-4 text-left transition shadow-sm">
+        <div class="flex justify-between items-start mb-1">
+          <span class="text-xs font-bold uppercase tracking-wider text-teal-700">Fase 2</span>
+          <span class="text-xs bg-cyan-100 text-cyan-800 px-2 py-0.5 rounded-full font-medium">Descriptivo</span>
+        </div>
+        <h2 class="font-bold text-slate-900">Univariado y Bivariado</h2>
+        <p class="text-xs text-slate-500 mt-0.5">Frecuencias, gráficos y tablas conjuntas (sin p-valor).</p>
+      </button>
+
+      <button onclick="switchPhase(3)" id="navPhase3" class="bg-white border-2 border-slate-200 hover:border-teal-300 rounded-2xl p-4 text-left transition shadow-sm">
+        <div class="flex justify-between items-start mb-1">
+          <span class="text-xs font-bold uppercase tracking-wider text-teal-700">Fase 3</span>
+          <span class="text-xs bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-full font-medium">Inferencial</span>
+        </div>
+        <h2 class="font-bold text-slate-900">Análisis Inferencial</h2>
+        <p class="text-xs text-slate-500 mt-0.5">Mapa "¿Qué estadístico usar?" y mini reto (+50 XP).</p>
+      </button>
+    </div>
+
+    <!-- FASE 1: EDA -->
+    <section id="phase1" class="space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-lg font-bold text-slate-900">1. Sube o ingresa tus datos</h3>
+            <p class="text-xs text-slate-500">Elige la vía más cómoda para ti. Todo se procesa en tu navegador.</p>
+          </div>
+          <button onclick="openVideo('Cómo cargar y limpiar tus datos', 'Aprende en 60 segundos a subir tu tabla desde Excel, CSV o una captura de pantalla.')" class="text-xs bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 px-3 py-1.5 rounded-xl font-semibold">
+            ▶ Ver en 60 seg
+          </button>
+        </div>
+
+        <!-- 5 pestañas de carga -->
+        <div class="flex flex-wrap gap-2 mb-4">
+          <button onclick="switchInputTab('paste')" id="tabBtn-paste" class="tab-active border px-3 py-1.5 rounded-xl text-xs font-semibold transition">1. Pegar desde Excel / Sheets</button>
+          <button onclick="switchInputTab('file')" id="tabBtn-file" class="tab-inactive border px-3 py-1.5 rounded-xl text-xs font-semibold transition">2. Subir CSV / Excel (.xlsx)</button>
+          <button onclick="switchInputTab('manual')" id="tabBtn-manual" class="tab-inactive border px-3 py-1.5 rounded-xl text-xs font-semibold transition">3. Ingreso manual</button>
+          <button onclick="switchInputTab('ocr')" id="tabBtn-ocr" class="tab-inactive border px-3 py-1.5 rounded-xl text-xs font-semibold transition">4. Imagen / Captura (OCR Beta)</button>
+          <button onclick="switchInputTab('sample')" id="tabBtn-sample" class="tab-inactive border px-3 py-1.5 rounded-xl text-xs font-semibold transition">5. Datos de ejemplo</button>
+        </div>
+
+        <!-- Tab: Paste -->
+        <div id="inputTab-paste" class="space-y-3">
+          <p class="text-xs text-slate-600">Selecciona tus celdas en Excel o Google Sheets (con los títulos de las columnas), cópialas y pégalas aquí:</p>
+          <textarea id="pasteArea" rows="5" placeholder="Ejemplo:&#10;Item	Juez1	Juez2	Juez3&#10;Item 1	1	1	1&#10;Item 2	0	1	1" class="w-full border border-slate-300 rounded-xl p-3 text-xs font-mono focus:ring-2 focus:ring-teal-500 focus:outline-none"></textarea>
+          <button onclick="parsePastedText()" class="bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold px-4 py-2 rounded-xl transition">Procesar tabla pegada</button>
+        </div>
+
+        <!-- Tab: File -->
+        <div id="inputTab-file" class="hidden space-y-3">
+          <label class="block border-2 border-dashed border-teal-300 bg-teal-50/40 rounded-2xl p-8 text-center cursor-pointer hover:bg-teal-50 transition">
+            <input type="file" accept=".csv,.xlsx,.xls" onchange="handleFileUpload(event)" class="hidden" />
+            <div class="text-3xl mb-2">📂</div>
+            <p class="text-sm font-semibold text-teal-900">Haz clic para subir tu archivo CSV o Excel (.xlsx)</p>
+            <p class="text-xs text-slate-500 mt-1">Privacidad total: los datos no salen de tu computadora.</p>
+          </label>
+        </div>
+
+        <!-- Tab: Manual -->
+        <div id="inputTab-manual" class="hidden space-y-3">
+          <div class="flex flex-wrap gap-2">
+            <button onclick="addManualRow()" class="text-xs bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg font-medium">+ Agregar fila</button>
+            <button onclick="addManualCol()" class="text-xs bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg font-
