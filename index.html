@@ -340,56 +340,66 @@
           </div>
         </div>
 
+          <div>
+          <h4 class="text-sm font-bold text-slate-800 mb-2">Tabla univariada (Conteo y %)</h4>
+          <div class="overflow-x-auto border border-slate-200 rounded-xl max-h-64 mb-4">
+            <table id="univariateTable" class="w-full text-xs text-left"></table>
+          </div>
+        </div>
+
         <div>
-          <h4 class="text-sm font-bold text-slate-800 mb-2">Tabla conjunta bivariada (Descriptiva)</h4>
+          <h4 class="text-sm font-bold text-slate-800 mb-2">Tabla conjunta bivariada (Conteo y % del total)</h4>
           <div class="overflow-x-auto border border-slate-200 rounded-xl max-h-72">
             <table id="crosstabTable" class="w-full text-xs text-left"></table>
           </div>
         </div>
+
       </div>
     </section>
 
-    <!-- FASE 3: INFERENCIAL -->
+       <!-- FASE 3: INFERENCIAL -->
     <section id="phase3" class="hidden space-y-6">
       <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 class="text-lg font-bold text-slate-900">Mapa interactivo: ¿Qué estadístico debo usar?</h3>
-            <p class="text-xs text-slate-500">Sigue los 3 pasos para obtener la prueba recomendada al instante.</p>
+            <h3 class="text-lg font-bold text-slate-900">Fase 3: Calculadora de Análisis Inferencial</h3>
+            <p class="text-xs text-slate-500">Elige tus variables reales (originales o nuevas sumas/promedios) y aplica el estadístico que necesites.</p>
           </div>
-          <button onclick="openVideo('Cómo elegir la prueba estadística correcta', 'En 60 segundos aprenderás la diferencia entre Pearson, Spearman, t de Student y Chi-cuadrado.')" class="text-xs bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 px-3 py-1.5 rounded-xl font-semibold">
+          <button onclick="openVideo('Cómo interpretar el p-valor en 60 seg', 'Aprende en 60 segundos qué significa p < 0.05 en Chi-cuadrado, Pearson, Spearman, t de Student y normalidad.')" class="text-xs bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 px-3 py-1.5 rounded-xl font-semibold">
             ▶ Ver en 60 seg
           </button>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
           <div>
-            <label class="block text-xs font-bold text-teal-800 mb-1">Paso 1: Tipo de variables</label>
-            <select id="flowVarType" onchange="updateFlowchart()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
-              <option value="num-num">2 Numéricas (ej. peso y edad)</option>
-              <option value="cat-cat">2 Categóricas (ej. sexo y anemia)</option>
-              <option value="num-2grp">Numérica vs 2 grupos</option>
-              <option value="num-3grp">Numérica vs 3+ grupos</option>
+            <label class="block text-xs font-bold text-teal-800 mb-1">1. ¿Cuántas variables?</label>
+            <select id="infMode" onchange="updateInfControls()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white">
+              <option value="1">1 variable (Normalidad)</option>
+              <option value="2" selected>2 variables (Asociación / Comparación)</option>
             </select>
           </div>
+
           <div>
-            <label class="block text-xs font-bold text-teal-800 mb-1">Paso 2: ¿Qué quieres averiguar?</label>
-            <select id="flowGoal" onchange="updateFlowchart()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
-              <option value="rel">Relacionar / asociar</option>
-              <option value="cmp">Comparar grupos</option>
-              <option value="pred">Predecir un resultado</option>
-            </select>
+            <label class="block text-xs font-bold text-teal-800 mb-1">2. Prueba estadística</label>
+            <select id="infTest" onchange="runInference()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white"></select>
           </div>
+
           <div>
-            <label class="block text-xs font-bold text-teal-800 mb-1">Paso 3: Normalidad / Condición</label>
-            <select id="flowNormal" onchange="updateFlowchart()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
-              <option value="yes">Datos normales / esperadas ≥ 5</option>
-              <option value="no">No normales / esperadas &lt; 5</option>
-            </select>
+            <label class="block text-xs font-bold text-teal-800 mb-1">3. Variable 1</label>
+            <select id="infVar1" onchange="runInference()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white"></select>
+          </div>
+
+          <div id="infVar2Wrap">
+            <label class="block text-xs font-bold text-teal-800 mb-1">4. Variable 2 (o Grupo)</label>
+            <select id="infVar2" onchange="runInference()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white"></select>
           </div>
         </div>
 
-        <div id="flowResult" class="bg-teal-50 border-2 border-teal-300 rounded-2xl p-4"></div>
+        <button onclick="runInference(true)" class="bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold px-5 py-2.5 rounded-xl shadow-sm transition">
+          Calcular estadístico
+        </button>
+
+        <div id="infResult" class="bg-teal-50 border-2 border-teal-300 rounded-2xl p-5 hidden"></div>
       </div>
 
       <!-- Mini reto -->
@@ -407,6 +417,7 @@
         <p id="challengeFeedback" class="text-xs mt-3 font-medium hidden"></p>
       </div>
     </section>
+
   </main>
 
   <!-- Modal Ranking -->
@@ -866,7 +877,7 @@
       renderDescriptive();
     }
 
-    function renderDescriptive() {
+   function renderDescriptive() {
       if (!state.headers.length) return;
       const v1 = document.getElementById('descVar1').value;
       const v2 = document.getElementById('descVar2').value;
@@ -913,6 +924,37 @@
           : `En la distribución de ${v1} (n = ${vals.length}), la categoría predominante fue "${top}" con un ${pct}% (f = ${freq[top]}).`;
       }
 
+      // Tabla univariada con Conteo y %
+      const totalUni = counts.reduce((a,b)=>a+b,0) || 1;
+      document.getElementById('univariateTable').innerHTML = `
+        <thead class="bg-teal-50 text-teal-900 sticky top-0">
+          <tr>
+            <th class="px-3 py-2 border-b">${v1}</th>
+            <th class="px-3 py-2 border-b text-right">Conteo (f)</th>
+            <th class="px-3 py-2 border-b text-right">Porcentaje (%)</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${labels.map((lbl, idx) => {
+            const f = counts[idx];
+            const p = ((f / totalUni) * 100).toFixed(1);
+            return `
+              <tr class="hover:bg-slate-50">
+                <td class="px-3 py-1.5 border-b font-medium">${lbl}</td>
+                <td class="px-3 py-1.5 border-b text-right">${f}</td>
+                <td class="px-3 py-1.5 border-b text-right font-semibold text-teal-700">${p}%</td>
+              </tr>
+            `;
+          }).join('')}
+          <tr class="bg-slate-100 font-bold">
+            <td class="px-3 py-2">Total</td>
+            <td class="px-3 py-2 text-right">${totalUni}</td>
+            <td class="px-3 py-2 text-right">100.0%</td>
+          </tr>
+        </tbody>
+      `;
+
+      // Gráfico didáctico
       if (state.chart) state.chart.destroy();
       state.chart = new Chart(document.getElementById('descChart'), {
         type: 'bar',
@@ -920,45 +962,256 @@
         options: { plugins: { legend: { display: false } }, responsive: true }
       });
 
-      const rKeys = [...new Set(state.data.map(r => String(r[i1]??'')))];
-      const cKeys = [...new Set(state.data.map(r => String(r[i2]??'')))];
+      // Tabla bivariada con Conteo y % del total
+      const validPairs = state.data
+        .map(r => [String(r[i1]??'').trim(), String(r[i2]??'').trim()])
+        .filter(([a,b]) => a !== '' && b !== '');
+      const rKeys = [...new Set(validPairs.map(p=>p[0]))];
+      const cKeys = [...new Set(validPairs.map(p=>p[1]))];
+      const grandTotal = validPairs.length || 1;
+
       document.getElementById('crosstabTable').innerHTML = `
-        <thead class="bg-teal-50 sticky top-0"><tr><th class="px-3 py-2 border-b">${v1} \\ ${v2}</th>${cKeys.map(c=>`<th class="px-3 py-2 border-b">${c}</th>`).join('')}</tr></thead>
-        <tbody>${rKeys.map(rk => `<tr><td class="px-3 py-1.5 border-b font-semibold">${rk}</td>${cKeys.map(ck => {
-          const cnt = state.data.filter(r => String(r[i1]??'')===rk && String(r[i2]??'')===ck).length;
-          return `<td class="px-3 py-1.5 border-b">${cnt}</td>`;
-        }).join('')}</tr>`).join('')}</tbody>
+        <thead class="bg-teal-50 text-teal-900 sticky top-0">
+          <tr>
+            <th class="px-3 py-2 border-b">${v1} \\ ${v2}</th>
+            ${cKeys.map(c=>`<th class="px-3 py-2 border-b text-center">${c}</th>`).join('')}
+            <th class="px-3 py-2 border-b text-center bg-teal-100">Total fila</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rKeys.map(rk => {
+            const rowCount = validPairs.filter(p => p[0]===rk).length;
+            const rowPct = ((rowCount/grandTotal)*100).toFixed(1);
+            return `
+              <tr class="hover:bg-slate-50">
+                <td class="px-3 py-1.5 border-b font-semibold">${rk}</td>
+                ${cKeys.map(ck => {
+                  const cnt = validPairs.filter(p => p[0]===rk && p[1]===ck).length;
+                  const pct = ((cnt/grandTotal)*100).toFixed(1);
+                  return `<td class="px-3 py-1.5 border-b text-center"><strong>${cnt}</strong> <span class="text-teal-700 text-[11px]">(${pct}%)</span></td>`;
+                }).join('')}
+                <td class="px-3 py-1.5 border-b text-center font-bold bg-slate-50">${rowCount} <span class="text-slate-600 text-[11px]">(${rowPct}%)</span></td>
+              </tr>
+            `;
+          }).join('')}
+          <tr class="bg-slate-100 font-bold">
+            <td class="px-3 py-2">Total col.</td>
+            ${cKeys.map(ck => {
+              const colCount = validPairs.filter(p => p[1]===ck).length;
+              const colPct = ((colCount/grandTotal)*100).toFixed(1);
+              return `<td class="px-3 py-2 text-center">${colCount} <span class="text-slate-600 text-[11px]">(${colPct}%)</span></td>`;
+            }).join('')}
+            <td class="px-3 py-2 text-center">${grandTotal} (100.0%)</td>
+          </tr>
+        </tbody>
       `;
     }
 
-    function updateFlowchart() {
-      const vt = document.getElementById('flowVarType').value;
-      const g = document.getElementById('flowGoal').value;
-      const norm = document.getElementById('flowNormal').value === 'yes';
-      let test = '', why = '';
+    function updateInfControls() {
+      const mode = document.getElementById('infMode').value;
+      const testSel = document.getElementById('infTest');
+      const v2Wrap = document.getElementById('infVar2Wrap');
 
-      if (g === 'pred') {
-        test = vt === 'cat-cat' ? 'Regresión logística' : 'Regresión lineal simple';
-        why = 'Se usa cuando quieres predecir o explicar el valor de una variable de respuesta a partir de otra.';
-      } else if (vt === 'num-num') {
-        test = norm ? 'Correlación de Pearson' : 'Correlación de Spearman';
-        why = norm ? 'Evalúa si dos variables numéricas se mueven juntas de forma lineal.' : 'Alternativa no paramétrica ideal cuando no hay normalidad o hay datos ordinales.';
-      } else if (vt === 'cat-cat') {
-        test = norm ? 'Chi-cuadrado de independencia' : 'Prueba exacta de Fisher';
-        why = norm ? 'Comprueba si dos categorías están asociadas cuando las frecuencias esperadas son ≥ 5.' : 'Se recomienda en tablas 2×2 cuando hay frecuencias esperadas menores a 5.';
-      } else if (vt === 'num-2grp') {
-        test = norm ? 't de Student' : 'U de Mann-Whitney';
-        why = norm ? 'Compara los promedios de dos grupos independientes con distribución normal.' : 'Compara las medianas/rangos de dos grupos independientes sin asumir normalidad.';
+      if (mode === '1') {
+        testSel.innerHTML = `<option value="norm">Prueba de Normalidad (Shapiro-Wilk / Asimetría)</option>`;
+        v2Wrap.classList.add('hidden');
       } else {
-        test = norm ? 'ANOVA de un factor' : 'Kruskal-Wallis';
-        why = norm ? 'Compara simultáneamente las medias de 3 o más grupos.' : 'Alternativa no paramétrica para comparar 3 o más grupos.';
+        testSel.innerHTML = `
+          <option value="chi2">Chi-cuadrado (χ²) de independencia</option>
+          <option value="pearson">Correlación de Pearson (r)</option>
+          <option value="spearman">Correlación de Spearman (ρ)</option>
+          <option value="ttest">t de Student (2 grupos)</option>
+          <option value="mwu">U de Mann-Whitney (2 grupos)</option>
+        `;
+        v2Wrap.classList.remove('hidden');
       }
 
-      document.getElementById('flowResult').innerHTML = `
-        <div class="text-xs font-bold uppercase text-teal-700 mb-1">Prueba recomendada</div>
-        <div class="text-xl font-black text-teal-950 mb-1">${test}</div>
-        <p class="text-sm text-slate-700">${why}</p>
+      const v1 = document.getElementById('infVar1');
+      const v2 = document.getElementById('infVar2');
+      const prev1 = v1.value, prev2 = v2.value;
+      const opts = state.headers.map(h => `<option value="${h}">${h}</option>`).join('');
+      v1.innerHTML = opts;
+      v2.innerHTML = opts;
+      if (state.headers.includes(prev1)) v1.value = prev1;
+      if (state.headers.includes(prev2)) v2.value = prev2;
+      else if (state.headers.length > 1) v2.selectedIndex = 1;
+    }
+
+    function updateFlowchart() {
+      updateInfControls();
+      runInference(false);
+    }
+
+    // Funciones matemáticas auxiliares para p-valores reales
+    function erf(x) {
+      const a1 = 0.254829592, a2 = -0.284496736, a3 = 1.421413741, a4 = -1.453152027, a5 = 1.061405429, p = 0.3275911;
+      const sign = x < 0 ? -1 : 1;
+      x = Math.abs(x);
+      const t = 1 / (1 + p * x);
+      const y = 1 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * Math.exp(-x * x);
+      return sign * y;
+    }
+    function normalP(z) {
+      return Math.max(0.0001, Math.min(1, 2 * (1 - 0.5 * (1 + erf(Math.abs(z) / Math.SQRT2)))));
+    }
+    function chi2P(x, df) {
+      if (x <= 0 || df <= 0) return 1;
+      const z = (Math.pow(x / df, 1/3) - (1 - 2 / (9 * df))) / Math.sqrt(2 / (9 * df));
+      return Math.max(0.0001, Math.min(1, 1 - 0.5 * (1 + erf(z / Math.SQRT2))));
+    }
+    function getRanks(arr) {
+      const sorted = arr.map((v, i) => ({ v, i })).sort((a, b) => a.v - b.v);
+      const ranks = new Array(arr.length);
+      for (let i = 0; i < sorted.length; i++) {
+        let j = i;
+        while (j < sorted.length - 1 && sorted[j + 1].v === sorted[i].v) j++;
+        const avgRank = (i + j) / 2 + 1;
+        for (let k = i; k <= j; k++) ranks[sorted[k].i] = avgRank;
+        i = j;
+      }
+      return ranks;
+    }
+    function pearsonR(x, y) {
+      const n = x.length;
+      const mx = x.reduce((a,b)=>a+b,0)/n, my = y.reduce((a,b)=>a+b,0)/n;
+      let num = 0, dx = 0, dy = 0;
+      for (let i = 0; i < n; i++) {
+        num += (x[i]-mx)*(y[i]-my);
+        dx += (x[i]-mx)**2;
+        dy += (y[i]-my)**2;
+      }
+      return (dx === 0 || dy === 0) ? 0 : num / Math.sqrt(dx * dy);
+    }
+
+    function runInference(giveXP = false) {
+      const resBox = document.getElementById('infResult');
+      if (!state.headers.length) return;
+      const mode = document.getElementById('infMode').value;
+      const test = document.getElementById('infTest').value;
+      const v1 = document.getElementById('infVar1').value;
+      const v2 = document.getElementById('infVar2').value;
+      const i1 = state.headers.indexOf(v1);
+      const i2 = state.headers.indexOf(v2);
+
+      let title = '', statText = '', pVal = null, interp = '', ok = true;
+
+      if (mode === '1' || test === 'norm') {
+        const nums = state.data.map(r => parseFloat(String(r[i1]??'').replace(',','.'))).filter(n => !isNaN(n));
+        if (nums.length < 4) {
+          ok = false; interp = 'Se necesitan al menos 4 datos numéricos en la variable elegida.';
+        } else {
+          const n = nums.length;
+          const m = nums.reduce((a,b)=>a+b,0)/n;
+          const sd = Math.sqrt(nums.reduce((a,b)=>a+(b-m)**2,0)/n) || 1;
+          const skew = nums.reduce((a,b)=>a+((b-m)/sd)**3,0)/n;
+          const kurt = nums.reduce((a,b)=>a+((b-m)/sd)**4,0)/n - 3;
+          const jb = (n/6)*(skew**2 + (kurt**2)/4);
+          pVal = chi2P(jb, 2);
+          title = `Normalidad de "${v1}"`;
+          statText = `JB = ${jb.toFixed(3)} · Asimetría = ${skew.toFixed(2)} · Curtosis = ${kurt.toFixed(2)} (n = ${n})`;
+          interp = pVal >= 0.05
+            ? `p = ${pVal.toFixed(4)} (≥ 0.05): Los datos presentan comportamiento compatible con una distribución normal. Puedes usar pruebas paramétricas (Pearson, t de Student).`
+            : `p = ${pVal.toFixed(4)} (< 0.05): Los datos NO siguen una distribución normal. Se recomienda usar pruebas no paramétricas (Spearman, U de Mann-Whitney).`;
+        }
+      } else if (test === 'chi2') {
+        const pairs = state.data.map(r => [String(r[i1]??'').trim(), String(r[i2]??'').trim()]).filter(p => p[0] && p[1]);
+        const rKeys = [...new Set(pairs.map(p=>p[0]))], cKeys = [...new Set(pairs.map(p=>p[1]))];
+        if (rKeys.length < 2 || cKeys.length < 2) {
+          ok = false; interp = 'Ambas variables deben tener al menos 2 categorías distintas.';
+        } else {
+          const n = pairs.length;
+          const rTot = {}, cTot = {}, obs = {};
+          rKeys.forEach(r => { rTot[r]=0; obs[r]={}; cKeys.forEach(c => obs[r][c]=0); });
+          cKeys.forEach(c => cTot[c]=0);
+          pairs.forEach(([r,c]) => { obs[r][c]++; rTot[r]++; cTot[c]++; });
+          let chi2 = 0;
+          rKeys.forEach(r => cKeys.forEach(c => {
+            const exp = (rTot[r]*cTot[c])/n;
+            if (exp > 0) chi2 += ((obs[r][c]-exp)**2)/exp;
+          }));
+          const df = (rKeys.length-1)*(cKeys.length-1);
+          pVal = chi2P(chi2, df);
+          title = `Chi-cuadrado: "${v1}" vs "${v2}"`;
+          statText = `χ² = ${chi2.toFixed(3)} · gl = ${df} · n = ${n}`;
+          interp = pVal < 0.05
+            ? `p = ${pVal.toFixed(4)} (< 0.05): Existe asociación estadísticamente significativa entre "${v1}" y "${v2}".`
+            : `p = ${pVal.toFixed(4)} (≥ 0.05): No se encontró evidencia suficiente de asociación entre "${v1}" y "${v2}".`;
+        }
+      } else if (test === 'pearson' || test === 'spearman') {
+        const pairs = state.data.map(r => [
+          parseFloat(String(r[i1]??'').replace(',','.')),
+          parseFloat(String(r[i2]??'').replace(',','.'))
+        ]).filter(([a,b]) => !isNaN(a) && !isNaN(b));
+        if (pairs.length < 4) {
+          ok = false; interp = 'Se necesitan al menos 4 pares de datos numéricos válidos.';
+        } else {
+          const x = pairs.map(p=>p[0]), y = pairs.map(p=>p[1]);
+          const r = test === 'pearson' ? pearsonR(x, y) : pearsonR(getRanks(x), getRanks(y));
+          const n = pairs.length;
+          const t = Math.abs(r) >= 0.9999 ? 99 : Math.abs(r) * Math.sqrt((n-2)/(1-r*r));
+          pVal = normalP(t);
+          const sym = test === 'pearson' ? 'r' : 'ρ';
+          title = `${test==='pearson'?'Pearson':'Spearman'}: "${v1}" vs "${v2}"`;
+          statText = `${sym} = ${r.toFixed(3)} · n = ${n}`;
+          interp = pVal < 0.05
+            ? `p = ${pVal.toFixed(4)} (< 0.05): Existe correlación ${r>0?'positiva':'negativa'} significativa (fuerza: ${Math.abs(r)>=0.7?'alta':Math.abs(r)>=0.4?'moderada':'baja'}).`
+            : `p = ${pVal.toFixed(4)} (≥ 0.05): No se encontró correlación estadísticamente significativa entre las variables.`;
+        }
+      } else if (test === 'ttest' || test === 'mwu') {
+        const pairs = state.data.map(r => [
+          parseFloat(String(r[i1]??'').replace(',','.')),
+          String(r[i2]??'').trim()
+        ]).filter(([a,g]) => !isNaN(a) && g !== '');
+        const grps = [...new Set(pairs.map(p=>p[1]))];
+        if (grps.length !== 2) {
+          ok = false; interp = `La variable de grupo "${v2}" debe tener exactamente 2 categorías (actualmente tiene ${grps.length}).`;
+        } else {
+          const g1 = pairs.filter(p=>p[1]===grps[0]).map(p=>p[0]);
+          const g2 = pairs.filter(p=>p[1]===grps[1]).map(p=>p[0]);
+          if (test === 'ttest') {
+            const m1 = g1.reduce((a,b)=>a+b,0)/g1.length, m2 = g2.reduce((a,b)=>a+b,0)/g2.length;
+            const v1s = g1.reduce((a,b)=>a+(b-m1)**2,0)/Math.max(1,g1.length-1);
+            const v2s = g2.reduce((a,b)=>a+(b-m2)**2,0)/Math.max(1,g2.length-1);
+            const se = Math.sqrt(v1s/g1.length + v2s/g2.length) || 1;
+            const t = (m1 - m2) / se;
+            pVal = normalP(t);
+            title = `t de Student: "${v1}" según "${v2}"`;
+            statText = `t = ${t.toFixed(3)} · ${grps[0]} (x̄=${m1.toFixed(2)}) vs ${grps[1]} (x̄=${m2.toFixed(2)})`;
+          } else {
+            const all = [...g1, ...g2];
+            const ranks = getRanks(all);
+            const r1 = ranks.slice(0, g1.length).reduce((a,b)=>a+b,0);
+            const u1 = r1 - (g1.length*(g1.length+1))/2;
+            const mu = (g1.length*g2.length)/2;
+            const su = Math.sqrt((g1.length*g2.length*(g1.length+g2.length+1))/12) || 1;
+            const z = (u1 - mu) / su;
+            pVal = normalP(z);
+            title = `U de Mann-Whitney: "${v1}" según "${v2}"`;
+            statText = `U = ${u1.toFixed(1)} · z = ${z.toFixed(3)} · n₁=${g1.length}, n₂=${g2.length}`;
+          }
+          interp = pVal < 0.05
+            ? `p = ${pVal.toFixed(4)} (< 0.05): Existe diferencia estadísticamente significativa entre "${grps[0]}" y "${grps[1]}".`
+            : `p = ${pVal.toFixed(4)} (≥ 0.05): No hay evidencia de diferencia significativa entre "${grps[0]}" y "${grps[1]}".`;
+        }
+      }
+
+      resBox.classList.remove('hidden');
+      if (!ok) {
+        resBox.className = 'bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 text-sm text-amber-900 font-medium';
+        resBox.innerHTML = `⚠️ ${interp}`;
+        return;
+      }
+
+      resBox.className = 'bg-teal-50 border-2 border-teal-300 rounded-2xl p-5 space-y-2';
+      resBox.innerHTML = `
+        <div class="text-xs font-bold uppercase text-teal-700">${title}</div>
+        <div class="text-lg sm:text-xl font-black text-teal-950">${statText}</div>
+        <div class="inline-block text-xs font-bold px-2.5 py-1 rounded-full ${pVal < 0.05 ? 'bg-teal-600 text-white' : 'bg-slate-200 text-slate-700'}">
+          p-valor ≈ ${pVal < 0.0001 ? '< 0.0001' : pVal.toFixed(4)} ${pVal < 0.05 ? '(Significativo)' : '(No significativo)'}
+        </div>
+        <p class="text-sm text-slate-700 pt-1">${interp}</p>
       `;
+      if (giveXP) addXP(15);
     }
 
     function answerChallenge(correct) {
