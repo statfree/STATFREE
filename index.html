@@ -711,19 +711,31 @@
         warn.textContent = `⚠️ Se detectaron ${emptyCount} celdas vacías. Revísalas antes de inferir.`;
       } else warn.classList.add('hidden');
 
-      document.getElementById('varDetectorGrid').innerHTML = state.headers.map(h => `
-        <div class="border border-slate-200 rounded-xl p-2.5 flex items-center justify-between gap-2 bg-slate-50">
-          <div class="truncate">
-            <div class="text-xs font-bold text-slate-800 truncate">${h}</div>
-            <div class="text-[11px] text-slate-500">${state.types[h] === 'Numérica' ? 'Puedes sacar promedio' : 'Categorías / etiquetas'}</div>
+            document.getElementById('varDetectorGrid').innerHTML = state.headers.map((h, c) => {
+        const sampleVals = [...new Set(
+          state.data.map(r => String(r[c] ?? '').trim()).filter(Boolean)
+        )].slice(0, 4).join(', ');
+
+        return `
+          <div class="border border-slate-200 rounded-xl p-2.5 flex items-center justify-between gap-2 bg-slate-50">
+            <div class="truncate">
+              <div class="text-xs font-bold text-slate-800 truncate" title="${h}">${h}</div>
+              <div class="text-[11px] text-teal-700 font-medium truncate">
+                Ej: ${sampleVals || '(vacío)'}
+              </div>
+              <div class="text-[10px] text-slate-500">
+                ${state.types[h] === 'Numérica' ? 'Puedes sacar promedio' : 'Categorías / etiquetas'}
+              </div>
+            </div>
+            <select onchange="state.types['${h}']=this.value" class="text-xs border border-teal-200 bg-white rounded-lg px-2 py-1 text-teal-800 font-medium shrink-0">
+              <option ${state.types[h]==='Numérica'?'selected':''}>Numérica</option>
+              <option ${state.types[h]==='Nominal'?'selected':''}>Nominal</option>
+              <option ${state.types[h]==='Ordinal'?'selected':''}>Ordinal</option>
+            </select>
           </div>
-          <select onchange="state.types['${h}']=this.value" class="text-xs border border-teal-200 bg-white rounded-lg px-2 py-1 text-teal-800 font-medium">
-            <option ${state.types[h]==='Numérica'?'selected':''}>Numérica</option>
-            <option ${state.types[h]==='Nominal'?'selected':''}>Nominal</option>
-            <option ${state.types[h]==='Ordinal'?'selected':''}>Ordinal</option>
-          </select>
-        </div>
-      `).join('');
+        `;
+      }).join('');
+
 
       document.getElementById('previewTable').innerHTML = `
         <thead class="bg-teal-50 text-teal-900">
