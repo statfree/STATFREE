@@ -258,12 +258,12 @@
           </div>
         </div>
 
-        <!-- CREADOR DE NUEVAS COLUMNAS (SUMA / PROMEDIO) -->
+                <!-- CREADOR DE NUEVAS COLUMNAS Y BAREMACIÓN -->
         <div class="bg-teal-50/60 border border-teal-200 rounded-2xl p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h4 class="text-sm font-bold text-teal-900">➕ Crear nueva columna (Suma o Promedio por dimensión)</h4>
-              <p class="text-xs text-slate-600">Marca las preguntas que quieras agrupar, elige la operación y ponle nombre.</p>
+              <h4 class="text-sm font-bold text-teal-900">➕ Crear nueva columna / Baremar (1 o varias variables)</h4>
+              <p class="text-xs text-slate-600">Elige 1 columna (para baremarla directo) o varias (se suman o promedian primero). Todos los nombres son editables.</p>
             </div>
             <div class="flex gap-1.5">
               <button onclick="toggleCalcChecks(true)" class="text-[11px] bg-white border border-teal-200 hover:bg-teal-50 text-teal-800 px-2.5 py-1 rounded-lg font-medium">Marcar todas</button>
@@ -273,18 +273,54 @@
 
           <div id="calcColList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5 max-h-44 overflow-y-auto bg-white border border-teal-100 rounded-xl p-2.5"></div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <select id="calcOp" class="border border-slate-300 bg-white rounded-xl px-3 py-2 text-xs font-medium">
-              <option value="sum">Suma total (Σ)</option>
-              <option value="mean">Promedio (x̄)</option>
-            </select>
-            <input id="calcName" type="text" placeholder="Nombre (ej: Dim_Alimentacion)" class="border border-slate-300 bg-white rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-teal-500 focus:outline-none" />
-            <button onclick="createCalculatedColumn()" class="bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold px-4 py-2 rounded-xl transition">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+            <div>
+              <label class="block text-[11px] font-semibold text-teal-800 mb-1">1. Cálculo base</label>
+              <select id="calcBaseOp" onchange="updateCalcUI()" class="w-full border border-slate-300 bg-white rounded-xl px-3 py-2 text-xs font-medium">
+                <option value="sum">Suma total (Σ)</option>
+                <option value="mean">Promedio (x̄)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-semibold text-teal-800 mb-1">2. Baremación (opcional)</label>
+              <select id="calcScale" onchange="updateCalcUI()" class="w-full border border-slate-300 bg-white rounded-xl px-3 py-2 text-xs font-medium">
+                <option value="none">Ninguna (solo valor numérico)</option>
+                <option value="stanines9">Estaninos (1 al 9)</option>
+                <option value="stanines_n">Agrupado por Media ± DE (N niveles)</option>
+                <option value="quantiles">Percentiles / Cuantiles (N niveles iguales)</option>
+                <option value="manual">Cortes manuales (tú defines rangos)</option>
+              </select>
+            </div>
+
+            <div id="calcLevelsWrap" class="hidden">
+              <label class="block text-[11px] font-semibold text-teal-800 mb-1">3. N° de niveles</label>
+              <input id="calcLevels" type="number" min="2" max="9" value="3" onchange="updateCalcUI()" class="w-full border border-slate-300 bg-white rounded-xl px-3 py-2 text-xs font-medium" />
+            </div>
+
+            <div id="calcManualWrap" class="hidden">
+              <label class="block text-[11px] font-semibold text-teal-800 mb-1">3. Cortes (ej: 10, 20)</label>
+              <input id="calcManualCuts" type="text" placeholder="10, 20" onchange="updateCalcUI()" class="w-full border border-slate-300 bg-white rounded-xl px-3 py-2 text-xs" />
+            </div>
+          </div>
+
+          <div id="calcLabelsWrap" class="hidden">
+            <label class="block text-[11px] font-semibold text-teal-800 mb-1">Etiquetas de los niveles (editables, separadas por comas)</label>
+            <input id="calcLabels" type="text" placeholder="Ej: Bajo, Medio, Alto" class="w-full border border-slate-300 bg-white rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] font-semibold text-teal-800 mb-1">Nombre de la nueva columna (editable)</label>
+              <input id="calcName" type="text" placeholder="Ej: Dim_Alimentacion_Terciles" class="w-full border border-slate-300 bg-white rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-teal-500 focus:outline-none" />
+            </div>
+            <button onclick="createCalculatedColumn()" class="bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold px-4 py-2 rounded-xl transition h-[34px]">
               Crear columna
             </button>
           </div>
           <p id="calcFeedback" class="text-xs font-medium hidden"></p>
         </div>
+
 
         <!-- ASISTENTE DETECTOR DE VARIABLES CON EJEMPLOS REALES -->
         <div>
@@ -828,47 +864,173 @@
       else if (state.headers.length > 1) document.getElementById('descVar2').selectedIndex = 1;
     }
 
-    function toggleCalcChecks(checked) {
+        function toggleCalcChecks(checked) {
       document.querySelectorAll('.calc-col-check').forEach(cb => cb.checked = checked);
+      updateCalcUI();
+    }
+
+    function getDefaultLabels(n) {
+      if (n === 2) return 'Bajo, Alto';
+      if (n === 3) return 'Bajo, Medio, Alto';
+      if (n === 4) return 'Deficiente, Regular, Bueno, Excelente';
+      if (n === 5) return 'Muy bajo, Bajo, Medio, Alto, Muy alto';
+      return Array.from({ length: n }, (_, i) => `Nivel ${i + 1}`).join(', ');
+    }
+
+    function updateCalcUI() {
+      const scale = document.getElementById('calcScale').value;
+      const levelsWrap = document.getElementById('calcLevelsWrap');
+      const manualWrap = document.getElementById('calcManualWrap');
+      const labelsWrap = document.getElementById('calcLabelsWrap');
+      const labelsInput = document.getElementById('calcLabels');
+      const nameInput = document.getElementById('calcName');
+
+      levelsWrap.classList.toggle('hidden', !(scale === 'quantiles' || scale === 'stanines_n'));
+      manualWrap.classList.toggle('hidden', scale !== 'manual');
+      labelsWrap.classList.toggle('hidden', scale === 'none' || scale === 'stanines9');
+
+      // Sugerencia editable de etiquetas según número de niveles
+      if (scale === 'quantiles' || scale === 'stanines_n') {
+        const n = Math.max(2, Math.min(9, parseInt(document.getElementById('calcLevels').value || '3', 10)));
+        if (!labelsInput.dataset.touched || labelsInput.dataset.lastN !== String(n)) {
+          labelsInput.value = getDefaultLabels(n);
+          labelsInput.dataset.lastN = String(n);
+        }
+      } else if (scale === 'manual') {
+        const cuts = document.getElementById('calcManualCuts').value
+          .split(',').map(s => parseFloat(s.trim())).filter(x => !isNaN(x));
+        const n = Math.max(2, cuts.length + 1);
+        if (!labelsInput.dataset.touched || labelsInput.dataset.lastN !== String(n)) {
+          labelsInput.value = getDefaultLabels(n);
+          labelsInput.dataset.lastN = String(n);
+        }
+      }
+
+      // Sugerencia editable del nombre de la columna
+      const checked = [...document.querySelectorAll('.calc-col-check:checked')].map(cb => state.headers[parseInt(cb.value, 10)]);
+      const baseOp = document.getElementById('calcBaseOp').value;
+      const baseTag = checked.length === 1
+        ? checked[0].replace(/\s+/g, '_').slice(0, 18)
+        : (baseOp === 'sum' ? `Suma_${checked.length}vars` : `Prom_${checked.length}vars`);
+
+      let suffix = '';
+      if (scale === 'stanines9') suffix = '_Estaninos9';
+      else if (scale === 'stanines_n') suffix = `_MediaDE_${document.getElementById('calcLevels').value || 3}n`;
+      else if (scale === 'quantiles') suffix = `_Percentiles_${document.getElementById('calcLevels').value || 3}n`;
+      else if (scale === 'manual') suffix = '_CortesManuales';
+
+      if (checked.length >= 1) {
+        nameInput.value = `${baseTag}${suffix}`;
+      }
     }
 
     function createCalculatedColumn() {
       const checked = [...document.querySelectorAll('.calc-col-check:checked')].map(cb => parseInt(cb.value, 10));
-      const op = document.getElementById('calcOp').value;
+      const baseOp = document.getElementById('calcBaseOp').value;
+      const scale = document.getElementById('calcScale').value;
       const rawName = document.getElementById('calcName').value.trim();
       const fb = document.getElementById('calcFeedback');
       fb.classList.remove('hidden');
 
-      if (checked.length < 2) {
+      if (checked.length < 1) {
         fb.className = 'text-xs font-medium text-rose-600';
-        fb.textContent = '⚠️ Selecciona al menos 2 columnas para calcular la suma o el promedio.';
+        fb.textContent = '⚠️ Selecciona al menos 1 columna para crear o baremar.';
         return;
       }
 
-      const newName = rawName || (op === 'sum' ? `Suma_${checked.length}_vars` : `Promedio_${checked.length}_vars`);
-      state.headers.push(newName);
-      state.types[newName] = 'Numérica';
-
-      state.data.forEach(row => {
+      // 1. Calcular el puntaje base por fila (si es 1 sola columna, toma su valor directo)
+      const baseVals = state.data.map(row => {
         const nums = checked
           .map(ci => parseFloat(String(row[ci] ?? '').replace(',', '.')))
           .filter(n => !isNaN(n));
-        if (nums.length === 0) {
-          row.push('');
-        } else {
-          const sum = nums.reduce((a, b) => a + b, 0);
-          const val = op === 'sum' ? sum : (sum / nums.length);
-          row.push(Number(val.toFixed(2)));
-        }
+        if (nums.length === 0) return null;
+        if (checked.length === 1) return nums[0];
+        const sum = nums.reduce((a, b) => a + b, 0);
+        return baseOp === 'sum' ? sum : (sum / nums.length);
       });
 
-      document.getElementById('calcName').value = '';
-      toggleCalcChecks(false);
+      const validNums = baseVals.filter(v => v !== null);
+      if (validNums.length === 0) {
+        fb.className = 'text-xs font-medium text-rose-600';
+        fb.textContent = '⚠️ No se encontraron números válidos en las columnas seleccionadas.';
+        return;
+      }
+
+      // 2. Aplicar baremación si corresponde
+      let finalVals = [];
+      let colType = 'Numérica';
+
+      if (scale === 'none') {
+        finalVals = baseVals.map(v => v === null ? '' : Number(v.toFixed(2)));
+        colType = 'Numérica';
+      } else {
+        colType = 'Ordinal';
+        if (scale === 'stanines9') {
+          const mean = validNums.reduce((a, b) => a + b, 0) / validNums.length;
+          const sd = Math.sqrt(validNums.reduce((a, b) => a + (b - mean) ** 2, 0) / validNums.length) || 1;
+          finalVals = baseVals.map(v => {
+            if (v === null) return '';
+            const z = (v - mean) / sd;
+            const st = Math.max(1, Math.min(9, Math.round(5 + 2 * z)));
+            return `Estanino ${st}`;
+          });
+        } else if (scale === 'stanines_n') {
+          const nLv = Math.max(2, Math.min(9, parseInt(document.getElementById('calcLevels').value || '3', 10)));
+          const customLabels = document.getElementById('calcLabels').value.split(',').map(s => s.trim()).filter(Boolean);
+          const labels = Array.from({ length: nLv }, (_, i) => customLabels[i] || `Nivel ${i + 1}`);
+          const mean = validNums.reduce((a, b) => a + b, 0) / validNums.length;
+          const sd = Math.sqrt(validNums.reduce((a, b) => a + (b - mean) ** 2, 0) / validNums.length) || 1;
+          finalVals = baseVals.map(v => {
+            if (v === null) return '';
+            const z = (v - mean) / sd;
+            const idx = Math.max(0, Math.min(nLv - 1, Math.floor(((z + 2) / 4) * nLv)));
+            return labels[idx];
+          });
+        } else if (scale === 'quantiles') {
+          const nLv = Math.max(2, Math.min(9, parseInt(document.getElementById('calcLevels').value || '3', 10)));
+          const customLabels = document.getElementById('calcLabels').value.split(',').map(s => s.trim()).filter(Boolean);
+          const labels = Array.from({ length: nLv }, (_, i) => customLabels[i] || `Nivel ${i + 1}`);
+          const sorted = [...validNums].sort((a, b) => a - b);
+          const cuts = Array.from({ length: nLv - 1 }, (_, i) => {
+            const pos = Math.floor(((i + 1) / nLv) * (sorted.length - 1));
+            return sorted[pos];
+          });
+          finalVals = baseVals.map(v => {
+            if (v === null) return '';
+            let idx = 0;
+            while (idx < cuts.length && v > cuts[idx]) idx++;
+            return labels[idx];
+          });
+        } else if (scale === 'manual') {
+          const cuts = document.getElementById('calcManualCuts').value
+            .split(',').map(s => parseFloat(s.trim())).filter(x => !isNaN(x)).sort((a, b) => a - b);
+          if (cuts.length < 1) {
+            fb.className = 'text-xs font-medium text-rose-600';
+            fb.textContent = '⚠️ Escribe al menos 1 punto de corte (ej: 10, 20).';
+            return;
+          }
+          const customLabels = document.getElementById('calcLabels').value.split(',').map(s => s.trim()).filter(Boolean);
+          const labels = Array.from({ length: cuts.length + 1 }, (_, i) => customLabels[i] || `Nivel ${i + 1}`);
+          finalVals = baseVals.map(v => {
+            if (v === null) return '';
+            let idx = 0;
+            while (idx < cuts.length && v > cuts[idx]) idx++;
+            return labels[idx];
+          });
+        }
+      }
+
+      const newName = rawName || `Nueva_Col_${state.headers.length + 1}`;
+      state.headers.push(newName);
+      state.types[newName] = colType;
+      state.data.forEach((row, i) => row.push(finalVals[i]));
+
       fb.className = 'text-xs font-semibold text-teal-700';
-      fb.textContent = `✅ Columna "${newName}" creada correctamente (${op === 'sum' ? 'Suma' : 'Promedio'} de ${checked.length} variables). Ya está disponible en la Fase 2.`;
+      fb.textContent = `✅ Columna "${newName}" creada (${colType}). Ya puedes elegirla en la Fase 2 y Fase 3.`;
       refreshAnalysisViews();
       addXP(15);
     }
+
 
     function setInterpMode(m) {
       state.interpMode = m;
