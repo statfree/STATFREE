@@ -22,7 +22,7 @@
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-teal-100">
       <div class="flex items-center gap-2 mb-2">
         <span class="bg-teal-600 text-white font-bold px-2.5 py-1 rounded-lg text-sm">STATFREE</span>
-        <span class="text-xs text-teal-700 font-medium">Versión 1</span>
+        <span class="text-xs text-teal-700 font-medium">Ranking en vivo</span>
       </div>
       <h2 class="text-xl font-bold text-slate-900 mb-1">¡Bienvenido a STATFREE!</h2>
       <p class="text-sm text-slate-500 mb-4">Estadística libre, visual e interactiva</p>
@@ -170,4 +170,684 @@
         <div id="inputTab-manual" class="hidden space-y-3">
           <div class="flex flex-wrap gap-2">
             <button onclick="addManualRow()" class="text-xs bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg font-medium">+ Agregar fila</button>
-            <button onclick="addManualCol()" class="text-xs bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg font-
+            <button onclick="addManualCol()" class="text-xs bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg font-medium">+ Agregar columna</button>
+            <button onclick="applyManualTable()" class="text-xs bg-teal-600 hover:bg-teal-700 text-white px-4 py-1.5 rounded-lg font-semibold">Cargar esta tabla</button>
+          </div>
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table id="manualTable" class="w-full text-xs"></table>
+          </div>
+        </div>
+
+        <!-- Tab: OCR -->
+        <div id="inputTab-ocr" class="hidden space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-teal-50 border border-teal-200 rounded-xl p-3">
+            <label class="flex items-center gap-2 text-xs font-medium text-teal-900 cursor-pointer">
+              <input type="checkbox" id="ocrMatrixMode" checked class="rounded text-teal-600" />
+              Usar modo <strong>Tabla de Jueces / Matriz (0 y 1)</strong> (invierte encabezados oscuros y corrige l/I/| → 1, O → 0)
+            </label>
+          </div>
+          <div id="ocrDropZone" tabindex="0" class="border-2 border-dashed border-teal-300 bg-teal-50/40 rounded-2xl p-6 text-center outline-none focus:ring-2 focus:ring-teal-500">
+            <p class="text-sm font-semibold text-teal-900 mb-1">Pega una captura de pantalla aquí con <kbd class="bg-white border px-1.5 py-0.5 rounded">Ctrl+V</kbd></p>
+            <p class="text-xs text-slate-500 mb-3">o selecciona una imagen desde tu equipo (.png, .jpg)</p>
+            <input type="file" accept="image/*" onchange="handleOCRImage(event)" class="text-xs" />
+          </div>
+          <div id="ocrStatus" class="text-xs font-medium text-teal-700 hidden"></div>
+          <div id="ocrPreviewWrapper" class="hidden space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-700">Vista previa editable (corrige cualquier número si hace falta):</span>
+              <div class="flex flex-wrap gap-1.5">
+                <button onclick="ocrAddRow()" class="text-xs bg-slate-100 hover:bg-slate-200 px-2 py-1 rounded">+ Fila</button>
+                <button onclick="ocrAddCol()" class="text-xs bg-slate-100 hover:bg-slate-200 px-2 py-1 rounded">+ Columna</button>
+                <button onclick="ocrRemoveRow()" class="text-xs bg-rose-50 hover:bg-rose-100 text-rose-700 px-2 py-1 rounded">- Últ. fila</button>
+                <button onclick="ocrRemoveCol()" class="text-xs bg-rose-50 hover:bg-rose-100 text-rose-700 px-2 py-1 rounded">- Últ. col.</button>
+                <button onclick="confirmOCRTable()" class="text-xs bg-teal-600 hover:bg-teal-700 text-white px-3 py-1 rounded font-semibold">Confirmar y analizar</button>
+              </div>
+            </div>
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+              <table id="ocrEditableTable" class="w-full text-xs"></table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab: Sample -->
+        <div id="inputTab-sample" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <button onclick="loadSample('salud')" class="border border-teal-200 bg-teal-50/60 hover:bg-teal-50 rounded-xl p-4 text-left transition">
+            <div class="text-lg mb-1">🩺</div>
+            <div class="font-bold text-sm text-teal-900">Salud: Nutrición infantil</div>
+            <p class="text-xs text-slate-600 mt-1">Edad, Peso, Sexo, Nivel de anemia (12 casos).</p>
+          </button>
+          <button onclick="loadSample('educacion')" class="border border-cyan-200 bg-cyan-50/60 hover:bg-cyan-50 rounded-xl p-4 text-left transition">
+            <div class="text-lg mb-1">📚</div>
+            <div class="font-bold text-sm text-cyan-900">Educación: Notas y hábitos</div>
+            <p class="text-xs text-slate-600 mt-1">Horas de estudio, Nota final, Modalidad (12 casos).</p>
+          </button>
+          <button onclick="loadSample('jueces')" class="border border-indigo-200 bg-indigo-50/60 hover:bg-indigo-50 rounded-xl p-4 text-left transition">
+            <div class="text-lg mb-1">✅</div>
+            <div class="font-bold text-sm text-indigo-900">Validación de Jueces</div>
+            <p class="text-xs text-slate-600 mt-1">Item 1–10 × Juez1–Juez10 (matriz binaria 0 y 1).</p>
+          </button>
+        </div>
+      </div>
+
+      <!-- Vista previa y detector de variables -->
+      <div id="previewCard" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-slate-900">Vista previa y limpieza rápida</h3>
+            <p id="datasetSummary" class="text-xs text-slate-500"></p>
+          </div>
+          <span id="decimalBadge" class="text-xs bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full font-medium"></span>
+        </div>
+
+        <div id="missingWarning" class="hidden bg-amber-50 border border-amber-200 text-amber-800 text-xs rounded-xl p-3"></div>
+
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-teal-700 mb-2">Asistente detector de tipo de variables</h4>
+          <div id="varDetectorGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
+        </div>
+
+        <div class="overflow-x-auto border border-slate-200 rounded-xl max-h-64">
+          <table id="previewTable" class="w-full text-xs text-left"></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- FASE 2: DESCRIPTIVO -->
+    <section id="phase2" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-lg font-bold text-slate-900">Fase 2: Análisis Univariado y Bivariado (Descriptivo)</h3>
+            <p class="text-xs text-slate-500">Sin pruebas inferenciales ni p-valor todavía: observa cómo se comportan tus variables.</p>
+          </div>
+          <button onclick="openVideo('Cómo leer tablas y gráficos descriptivos', 'En 60 segundos verás cuándo mirar el promedio y cuándo preferir la mediana o las frecuencias.')" class="text-xs bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 px-3 py-1.5 rounded-xl font-semibold">
+            ▶ Ver en 60 seg
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Variable principal (Univariado / Filas)</label>
+            <select id="descVar1" onchange="renderDescriptive()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Segunda variable (Tabla conjunta bivariada)</label>
+            <select id="descVar2" onchange="renderDescriptive()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"></select>
+          </div>
+        </div>
+
+        <div id="descStatsCards" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="border border-slate-200 rounded-xl p-4">
+            <canvas id="descChart" height="220"></canvas>
+            <p class="text-xs text-slate-500 mt-2 italic">💡 Qué mirar: observa qué barras son más altas o dónde se concentran la mayoría de tus datos.</p>
+          </div>
+          <div class="border border-slate-200 rounded-xl p-4 flex flex-col justify-between space-y-3">
+            <div>
+              <div class="flex gap-2 mb-2">
+                <button onclick="setInterpMode('easy')" id="btnInterpEasy" class="tab-active border text-xs px-3 py-1 rounded-lg font-semibold">Modo fácil</button>
+                <button onclick="setInterpMode('apa')" id="btnInterpApa" class="tab-inactive border text-xs px-3 py-1 rounded-lg font-semibold">Modo académico / tesis</button>
+              </div>
+              <p id="descInterpretation" class="text-sm text-slate-700 leading-relaxed"></p>
+            </div>
+            <details class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs">
+              <summary class="cursor-pointer font-semibold text-teal-800">Ver la fórmula detrás</summary>
+              <p class="mt-2 font-mono text-slate-600">Media = Σxᵢ / n &nbsp;|&nbsp; Frecuencia relativa (%) = (fᵢ / n) × 100</p>
+            </details>
+          </div>
+        </div>
+
+        <div>
+          <h4 class="text-sm font-bold text-slate-800 mb-2">Tabla conjunta bivariada (Descriptiva)</h4>
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table id="crosstabTable" class="w-full text-xs text-left"></table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FASE 3: INFERENCIAL -->
+    <section id="phase3" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-lg font-bold text-slate-900">Mapa interactivo: ¿Qué estadístico debo usar?</h3>
+            <p class="text-xs text-slate-500">Sigue los 3 pasos para obtener la prueba recomendada al instante.</p>
+          </div>
+          <button onclick="openVideo('Cómo elegir la prueba estadística correcta', 'En 60 segundos aprenderás la diferencia entre Pearson, Spearman, t de Student y Chi-cuadrado.')" class="text-xs bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 px-3 py-1.5 rounded-xl font-semibold">
+            ▶ Ver en 60 seg
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-teal-800 mb-1">Paso 1: Tipo de variables</label>
+            <select id="flowVarType" onchange="updateFlowchart()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+              <option value="num-num">2 Numéricas (ej. peso y edad)</option>
+              <option value="cat-cat">2 Categóricas (ej. sexo y anemia)</option>
+              <option value="num-2grp">Numérica vs 2 grupos</option>
+              <option value="num-3grp">Numérica vs 3+ grupos</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-teal-800 mb-1">Paso 2: ¿Qué quieres averiguar?</label>
+            <select id="flowGoal" onchange="updateFlowchart()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+              <option value="rel">Relacionar / asociar</option>
+              <option value="cmp">Comparar grupos</option>
+              <option value="pred">Predecir un resultado</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-teal-800 mb-1">Paso 3: Normalidad / Condición</label>
+            <select id="flowNormal" onchange="updateFlowchart()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+              <option value="yes">Datos normales / esperadas ≥ 5</option>
+              <option value="no">No normales / esperadas &lt; 5</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="flowResult" class="bg-teal-50 border-2 border-teal-300 rounded-2xl p-4"></div>
+      </div>
+
+      <!-- Mini reto -->
+      <div class="bg-white rounded-2xl border border-indigo-200 p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+          <h4 class="font-bold text-indigo-900">🎯 Mini reto (+50 XP)</h4>
+          <span class="text-xs bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full font-semibold">Desafío rápido</span>
+        </div>
+        <p class="text-sm text-slate-700 mb-3">Si quieres comparar las notas (no normales) entre <strong>2 grupos independientes</strong> (virtual vs. presencial), ¿qué prueba recomiendas?</p>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="answerChallenge(false)" class="border border-slate-300 hover:bg-slate-50 px-3 py-1.5 rounded-xl text-xs font-medium">t de Student</button>
+          <button onclick="answerChallenge(true)" class="border border-slate-300 hover:bg-slate-50 px-3 py-1.5 rounded-xl text-xs font-medium">U de Mann-Whitney</button>
+          <button onclick="answerChallenge(false)" class="border border-slate-300 hover:bg-slate-50 px-3 py-1.5 rounded-xl text-xs font-medium">Chi-cuadrado</button>
+        </div>
+        <p id="challengeFeedback" class="text-xs mt-3 font-medium hidden"></p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Ranking -->
+  <div id="rankingModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-lg font-bold text-slate-900">🏆 Ranking en Vivo (Orden de Mérito)</h3>
+        <button onclick="closeRanking()" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
+      </div>
+      <div id="rankingList" class="space-y-2 mb-4 max-h-72 overflow-y-auto"></div>
+      <p class="text-xs text-slate-500 text-center">Conectado en tiempo real con Google Sheets.</p>
+    </div>
+  </div>
+
+  <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500">
+    STATFREE — Estadística libre, visual e interactiva &bull; Autora: Lic. Jacqueline Begazo Corahua
+  </footer>
+
+  <script>
+    const RANKING_API_URL = 'https://script.google.com/macros/s/AKfycbw044w_6snBTw-39LCz_Rv72QgQRQJLMp29B0t-naRTDL2K9pST43PV6BEUC11NfSsa/exec';
+
+    const SAMPLES = {
+      salud: [
+        ['ID','Edad_meses','Peso_kg','Sexo','Anemia'],
+        ['1','12','9.5','Femenino','No'],
+        ['2','18','10.2','Masculino','Leve'],
+        ['3','24','12.1','Femenino','No'],
+        ['4','30','11.8','Masculino','Moderada'],
+        ['5','15','9.1','Femenino','Leve'],
+        ['6','36','14.0','Masculino','No'],
+        ['7','42','15.2','Femenino','No'],
+        ['8','20','10.5','Masculino','Leve'],
+        ['9','48','16.1','Femenino','No'],
+        ['10','28','12.4','Masculino','No'],
+        ['11','33','13.0','Femenino','Leve'],
+        ['12','10','8.4','Masculino','Moderada']
+      ],
+      educacion: [
+        ['Estudiante','Horas_estudio','Nota_final','Modalidad'],
+        ['E1','2','12','Presencial'],
+        ['E2','5','16','Virtual'],
+        ['E3','4','15','Presencial'],
+        ['E4','6','18','Virtual'],
+        ['E5','1','10','Presencial'],
+        ['E6','7','19','Virtual'],
+        ['E7','3','14','Presencial'],
+        ['E8','5','17','Virtual'],
+        ['E9','4','15','Virtual'],
+        ['E10','2','11','Presencial'],
+        ['E11','6','18','Presencial'],
+        ['E12','3','13','Virtual']
+      ],
+      jueces: [
+        ['Item','Juez1','Juez2','Juez3','Juez4','Juez5','Juez6','Juez7','Juez8','Juez9','Juez10'],
+        ['Item 1','1','1','1','1','1','1','1','1','0','1'],
+        ['Item 2','0','1','1','1','1','1','1','1','1','0'],
+        ['Item 3','1','1','1','1','1','1','1','0','1','1'],
+        ['Item 4','0','0','1','0','1','1','1','1','1','0'],
+        ['Item 5','1','1','1','1','1','1','1','1','1','0'],
+        ['Item 6','1','0','1','1','1','1','1','0','1','1'],
+        ['Item 7','1','0','1','1','1','1','1','1','1','1'],
+        ['Item 8','1','1','1','1','1','1','1','1','1','1'],
+        ['Item 9','1','1','1','1','1','1','1','1','1','1'],
+        ['Item 10','0','0','0','0','1','1','1','1','1','0']
+      ]
+    };
+
+    let state = {
+      user: localStorage.getItem('statfree_user') || '',
+      xp: parseInt(localStorage.getItem('statfree_xp') || '0', 10),
+      data: [],
+      headers: [],
+      types: {},
+      manualData: [['Variable_1','Variable_2'],['10','Sí'],['12','No']],
+      ocrData: [],
+      interpMode: 'easy',
+      chart: null
+    };
+
+    function getBadge(xp) {
+      if (xp >= 150) return 'Maestro de Datos';
+      if (xp >= 80) return 'Ojo Clínico';
+      if (xp >= 30) return 'Analista en Ruta';
+      return 'Explorador Novato';
+    }
+
+    function updateHeader() {
+      document.getElementById('headerUser').textContent = state.user || 'Invitado';
+      document.getElementById('headerXP').textContent = `${state.xp} XP`;
+      document.getElementById('headerBadge').textContent = getBadge(state.xp);
+    }
+
+    function syncScoreOnline() {
+      if (!state.user || state.user === 'Invitado') return;
+      fetch(RANKING_API_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ name: state.user, xp: state.xp })
+      }).catch(() => {});
+    }
+
+    function addXP(points) {
+      state.xp += points;
+      localStorage.setItem('statfree_xp', state.xp);
+      updateHeader();
+      syncScoreOnline();
+    }
+
+    function showWelcomeModal() {
+      document.getElementById('usernameInput').value = state.user;
+      document.getElementById('welcomeModal').classList.remove('hidden');
+    }
+
+    function saveUsername() {
+      const val = document.getElementById('usernameInput').value.trim();
+      state.user = val || 'Invitado';
+      localStorage.setItem('statfree_user', state.user);
+      document.getElementById('welcomeModal').classList.add('hidden');
+      updateHeader();
+      syncScoreOnline();
+    }
+
+    function openVideo(title, desc) {
+      document.getElementById('videoTitle').textContent = title;
+      document.getElementById('videoDesc').textContent = desc;
+      document.getElementById('videoModal').classList.remove('hidden');
+      addXP(10);
+    }
+    function closeVideo() { document.getElementById('videoModal').classList.add('hidden'); }
+
+    async function openRanking() {
+      const listEl = document.getElementById('rankingList');
+      listEl.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">Cargando orden de mérito en vivo...</p>`;
+      document.getElementById('rankingModal').classList.remove('hidden');
+
+      try {
+        const res = await fetch(RANKING_API_URL + '?t=' + Date.now());
+        const rows = await res.json();
+        if (!Array.isArray(rows) || rows.length === 0) {
+          listEl.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">Aún no hay participantes registrados. ¡Sé el primero en sumar XP!</p>`;
+          return;
+        }
+        listEl.innerHTML = rows.map((u, i) => {
+          const isMe = state.user && u.name.trim().toLowerCase() === state.user.trim().toLowerCase();
+          return `
+            <div class="flex items-center justify-between px-3 py-2 rounded-xl border ${isMe ? 'bg-teal-50 border-teal-400 font-bold' : 'bg-slate-50 border-slate-200'}">
+              <span class="text-sm">${i + 1}. ${u.name} ${isMe ? '(Tú)' : ''}</span>
+              <span class="text-xs bg-teal-600 text-white px-2 py-0.5 rounded-lg">${u.xp} XP</span>
+            </div>
+          `;
+        }).join('');
+      } catch (err) {
+        listEl.innerHTML = `<p class="text-xs text-rose-600 text-center py-4">No se pudo conectar con Google Sheets en este momento. Intenta de nuevo en unos segundos.</p>`;
+      }
+    }
+    function closeRanking() { document.getElementById('rankingModal').classList.add('hidden'); }
+
+    function switchPhase(num) {
+      [1,2,3].forEach(n => {
+        document.getElementById(`phase${n}`).classList.toggle('hidden', n !== num);
+        const btn = document.getElementById(`navPhase${n}`);
+        if (n === num) btn.classList.add('phase-active');
+        else btn.classList.remove('phase-active');
+      });
+      if (num === 2) renderDescriptive();
+      if (num === 3) updateFlowchart();
+    }
+
+    function switchInputTab(tab) {
+      ['paste','file','manual','ocr','sample'].forEach(t => {
+        document.getElementById(`inputTab-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`tabBtn-${t}`);
+        btn.className = (t === tab ? 'tab-active' : 'tab-inactive') + ' border px-3 py-1.5 rounded-xl text-xs font-semibold transition';
+      });
+      if (tab === 'manual') renderManualTable();
+    }
+
+    function loadSample(key) {
+      setDataset(SAMPLES[key]);
+      addXP(20);
+    }
+
+    function parsePastedText() {
+      const txt = document.getElementById('pasteArea').value.trim();
+      if (!txt) return;
+      const lines = txt.split(/\r?\n/).filter(Boolean);
+      const sep = lines[0].includes('\t') ? '\t' : (lines[0].includes(';') ? ';' : ',');
+      const rows = lines.map(l => l.split(sep).map(c => c.trim()));
+      setDataset(rows);
+      addXP(20);
+    }
+
+    function handleFileUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const wb = XLSX.read(ev.target.result, { type: 'array' });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+        setDataset(rows.filter(r => r.some(c => String(c).trim() !== '')));
+        addXP(20);
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function renderManualTable() {
+      const tbl = document.getElementById('manualTable');
+      tbl.innerHTML = state.manualData.map((row, r) => `
+        <tr class="${r === 0 ? 'bg-teal-50 font-bold' : ''}">
+          ${row.map((val, c) => `
+            <td class="border border-slate-200 p-1">
+              <input value="${val}" onchange="state.manualData[${r}][${c}] = this.value" class="w-full px-1.5 py-1 bg-transparent focus:outline-none focus:bg-white rounded" />
+            </td>
+          `).join('')}
+        </tr>
+      `).join('');
+    }
+    function addManualRow() { state.manualData.push(state.manualData[0].map(() => '')); renderManualTable(); }
+    function addManualCol() { state.manualData.forEach((r, i) => r.push(i === 0 ? `Col_${r.length+1}` : '')); renderManualTable(); }
+    function applyManualTable() { setDataset(state.manualData); addXP(20); }
+
+    document.addEventListener('paste', e => {
+      if (document.getElementById('inputTab-ocr').classList.contains('hidden')) return;
+      const items = e.clipboardData?.items || [];
+      for (const item of items) {
+        if (item.type.startsWith('image/')) {
+          processOCRFile(item.getAsFile());
+          break;
+        }
+      }
+    });
+    function handleOCRImage(e) { if (e.target.files[0]) processOCRFile(e.target.files[0]); }
+
+    async function processOCRFile(file) {
+      const status = document.getElementById('ocrStatus');
+      status.classList.remove('hidden');
+      status.textContent = 'Mejorando contraste y leyendo imagen... (puede tardar unos segundos)';
+      const img = new Image();
+      img.src = URL.createObjectURL(file);
+      await new Promise(r => img.onload = r);
+
+      const scale = img.width < 900 ? 2 : 1;
+      const canvas = document.createElement('canvas');
+      canvas.width = img.width * scale;
+      canvas.height = img.height * scale;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+      if (document.getElementById('ocrMatrixMode').checked) {
+        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const d = imgData.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const lum = 0.299*d[i] + 0.587*d[i+1] + 0.114*d[i+2];
+          const v = lum < 150 ? 0 : 255;
+          d[i] = d[i+1] = d[i+2] = v;
+        }
+        ctx.putImageData(imgData, 0, 0);
+      }
+
+      const { data: { text } } = await Tesseract.recognize(canvas.toDataURL(), 'eng');
+      status.textContent = 'Lectura completada. Revisa y corrige cualquier celda abajo antes de confirmar.';
+      const lines = text.split(/\r?\n/).map(l => l.replace(/[|\[\]\/]/g, '\t').trim()).filter(Boolean);
+      const isMatrix = document.getElementById('ocrMatrixMode').checked;
+      state.ocrData = lines.map(line => {
+        let cells = line.split(/\t+|\s{2,}|\s+/).filter(Boolean);
+        if (isMatrix) {
+          cells = cells.map(c => c === 'l' || c === 'I' ? '1' : (c === 'O' || c === 'o' ? '0' : c));
+        }
+        return cells;
+      });
+      renderOCRTable();
+      document.getElementById('ocrPreviewWrapper').classList.remove('hidden');
+    }
+
+    function renderOCRTable() {
+      const maxCols = Math.max(...state.ocrData.map(r => r.length), 1);
+      state.ocrData = state.ocrData.map(r => [...r, ...Array(maxCols - r.length).fill('')]);
+      document.getElementById('ocrEditableTable').innerHTML = state.ocrData.map((row, r) => `
+        <tr class="${r === 0 ? 'bg-teal-50 font-bold' : ''}">
+          ${row.map((val, c) => `
+            <td class="border border-slate-200 p-1">
+              <input value="${val}" onchange="state.ocrData[${r}][${c}] = this.value" class="w-16 sm:w-20 px-1 py-0.5 text-center bg-transparent focus:bg-white" />
+            </td>
+          `).join('')}
+        </tr>
+      `).join('');
+    }
+    function ocrAddRow() { state.ocrData.push(state.ocrData[0].map(() => '')); renderOCRTable(); }
+    function ocrAddCol() { state.ocrData.forEach(r => r.push('')); renderOCRTable(); }
+    function ocrRemoveRow() { if (state.ocrData.length > 1) { state.ocrData.pop(); renderOCRTable(); } }
+    function ocrRemoveCol() { if (state.ocrData[0].length > 1) { state.ocrData.forEach(r => r.pop()); renderOCRTable(); } }
+    function confirmOCRTable() { setDataset(state.ocrData); addXP(20); }
+
+    function detectType(name, values) {
+      const clean = values.filter(v => String(v).trim() !== '');
+      const nums = clean.filter(v => !isNaN(parseFloat(String(v).replace(',', '.'))) && isFinite(String(v).replace(',', '.')));
+      const low = name.toLowerCase();
+      if (/sexo|distrito|modalidad|diagnostico|turno|item/.test(low)) return 'Nominal';
+      if (/nivel|grado|estadio|anemia|likert/.test(low)) return 'Ordinal';
+      if (nums.length === clean.length && clean.length > 0) return 'Numérica';
+      return 'Nominal';
+    }
+
+    function setDataset(rows) {
+      if (!rows || rows.length < 2) return;
+      state.headers = rows[0].map((h, i) => String(h || `Var_${i+1}`));
+      state.data = rows.slice(1);
+      state.types = {};
+      let emptyCount = 0;
+      let commaDec = false;
+
+      state.headers.forEach((h, c) => {
+        const vals = state.data.map(r => {
+          const v = r[c] ?? '';
+          if (String(v).trim() === '') emptyCount++;
+          if (/^\d+,\d+$/.test(String(v).trim())) commaDec = true;
+          return v;
+        });
+        state.types[h] = detectType(h, vals);
+      });
+
+      document.getElementById('previewCard').classList.remove('hidden');
+      document.getElementById('datasetSummary').textContent = `${state.headers.length} variables · ${state.data.length} filas de datos`;
+      document.getElementById('decimalBadge').textContent = commaDec ? 'Decimales: coma (,)' : 'Decimales: punto (.)';
+
+      const warn = document.getElementById('missingWarning');
+      if (emptyCount > 0) {
+        warn.classList.remove('hidden');
+        warn.textContent = `⚠️ Se detectaron ${emptyCount} celdas vacías. Revísalas antes de inferir.`;
+      } else warn.classList.add('hidden');
+
+      document.getElementById('varDetectorGrid').innerHTML = state.headers.map(h => `
+        <div class="border border-slate-200 rounded-xl p-2.5 flex items-center justify-between gap-2 bg-slate-50">
+          <div class="truncate">
+            <div class="text-xs font-bold text-slate-800 truncate">${h}</div>
+            <div class="text-[11px] text-slate-500">${state.types[h] === 'Numérica' ? 'Puedes sacar promedio' : 'Categorías / etiquetas'}</div>
+          </div>
+          <select onchange="state.types['${h}']=this.value" class="text-xs border border-teal-200 bg-white rounded-lg px-2 py-1 text-teal-800 font-medium">
+            <option ${state.types[h]==='Numérica'?'selected':''}>Numérica</option>
+            <option ${state.types[h]==='Nominal'?'selected':''}>Nominal</option>
+            <option ${state.types[h]==='Ordinal'?'selected':''}>Ordinal</option>
+          </select>
+        </div>
+      `).join('');
+
+      document.getElementById('previewTable').innerHTML = `
+        <thead class="bg-teal-50 text-teal-900">
+          <tr>${state.headers.map(h => `<th class="px-3 py-2 border-b border-slate-200 font-bold">${h}</th>`).join('')}</tr>
+        </thead>
+        <tbody>
+          ${state.data.slice(0, 20).map(r => `
+            <tr class="hover:bg-slate-50">${state.headers.map((_, c) => `<td class="px-3 py-1.5 border-b border-slate-100 ${!r[c] && r[c]!==0 ? 'bg-amber-50' : ''}">${r[c] ?? ''}</td>`).join('')}</tr>
+          `).join('')}
+        </tbody>
+      `;
+
+      const opts = state.headers.map(h => `<option value="${h}">${h}</option>`).join('');
+      document.getElementById('descVar1').innerHTML = opts;
+      document.getElementById('descVar2').innerHTML = opts;
+      if (state.headers.length > 1) document.getElementById('descVar2').selectedIndex = 1;
+    }
+
+    function setInterpMode(m) {
+      state.interpMode = m;
+      document.getElementById('btnInterpEasy').className = (m==='easy'?'tab-active':'tab-inactive') + ' border text-xs px-3 py-1 rounded-lg font-semibold';
+      document.getElementById('btnInterpApa').className = (m==='apa'?'tab-active':'tab-inactive') + ' border text-xs px-3 py-1 rounded-lg font-semibold';
+      renderDescriptive();
+    }
+
+    function renderDescriptive() {
+      if (!state.headers.length) return;
+      const v1 = document.getElementById('descVar1').value;
+      const v2 = document.getElementById('descVar2').value;
+      const i1 = state.headers.indexOf(v1);
+      const i2 = state.headers.indexOf(v2);
+      const vals = state.data.map(r => String(r[i1] ?? '').trim()).filter(Boolean);
+      const isNum = state.types[v1] === 'Numérica';
+
+      let labels = [], counts = [];
+      if (isNum) {
+        const nums = vals.map(v => parseFloat(v.replace(',','.'))).filter(n => !isNaN(n));
+        const mean = nums.reduce((a,b)=>a+b,0) / (nums.length || 1);
+        const sorted = [...nums].sort((a,b)=>a-b);
+        const med = sorted[Math.floor(sorted.length/2)] || 0;
+        const min = sorted[0] ?? 0;
+        const max = sorted[sorted.length-1] ?? 0;
+        document.getElementById('descStatsCards').innerHTML = `
+          <div class="bg-teal-50 p-3 rounded-xl"><div class="text-[11px] text-teal-700">Total (n)</div><div class="text-lg font-black">${nums.length}</div></div>
+          <div class="bg-cyan-50 p-3 rounded-xl"><div class="text-[11px] text-cyan-700">Media</div><div class="text-lg font-black">${mean.toFixed(2)}</div></div>
+          <div class="bg-slate-50 p-3 rounded-xl"><div class="text-[11px] text-slate-600">Mediana</div><div class="text-lg font-black">${med.toFixed(2)}</div></div>
+          <div class="bg-slate-50 p-3 rounded-xl"><div class="text-[11px] text-slate-600">Rango</div><div class="text-lg font-black">${min}–${max}</div></div>
+        `;
+        document.getElementById('descInterpretation').textContent = state.interpMode === 'easy'
+          ? `En la vida real, el valor típico de "${v1}" ronda ${mean.toFixed(2)}, con datos que van desde ${min} hasta ${max}.`
+          : `Para la variable ${v1} (n = ${nums.length}), se observó una media de ${mean.toFixed(2)} y una mediana de ${med.toFixed(2)} (mín. = ${min}; máx. = ${max}).`;
+        const freq = {};
+        nums.forEach(n => freq[n] = (freq[n]||0)+1);
+        labels = Object.keys(freq).sort((a,b)=>a-b);
+        counts = labels.map(k => freq[k]);
+      } else {
+        const freq = {};
+        vals.forEach(v => freq[v] = (freq[v]||0)+1);
+        labels = Object.keys(freq);
+        counts = labels.map(k => freq[k]);
+        const top = labels.reduce((a,b) => freq[a]>=freq[b]?a:b, labels[0]);
+        const pct = ((freq[top]/vals.length)*100).toFixed(1);
+        document.getElementById('descStatsCards').innerHTML = `
+          <div class="bg-teal-50 p-3 rounded-xl"><div class="text-[11px] text-teal-700">Total (n)</div><div class="text-lg font-black">${vals.length}</div></div>
+          <div class="bg-cyan-50 p-3 rounded-xl"><div class="text-[11px] text-cyan-700">Categorías</div><div class="text-lg font-black">${labels.length}</div></div>
+          <div class="bg-amber-50 p-3 rounded-xl col-span-2"><div class="text-[11px] text-amber-700">Más frecuente (Moda)</div><div class="text-lg font-black">${top} (${pct}%)</div></div>
+        `;
+        document.getElementById('descInterpretation').textContent = state.interpMode === 'easy'
+          ? `La opción que más se repite en "${v1}" es "${top}", representando el ${pct}% de los casos.`
+          : `En la distribución de ${v1} (n = ${vals.length}), la categoría predominante fue "${top}" con un ${pct}% (f = ${freq[top]}).`;
+      }
+
+      if (state.chart) state.chart.destroy();
+      state.chart = new Chart(document.getElementById('descChart'), {
+        type: 'bar',
+        data: { labels, datasets: [{ label: v1, data: counts, backgroundColor: '#0d9488', borderRadius: 6 }] },
+        options: { plugins: { legend: { display: false } }, responsive: true }
+      });
+
+      const rKeys = [...new Set(state.data.map(r => String(r[i1]??'')))];
+      const cKeys = [...new Set(state.data.map(r => String(r[i2]??'')))];
+      document.getElementById('crosstabTable').innerHTML = `
+        <thead class="bg-teal-50"><tr><th class="px-3 py-2 border-b">${v1} \\ ${v2}</th>${cKeys.map(c=>`<th class="px-3 py-2 border-b">${c}</th>`).join('')}</tr></thead>
+        <tbody>${rKeys.map(rk => `<tr><td class="px-3 py-1.5 border-b font-semibold">${rk}</td>${cKeys.map(ck => {
+          const cnt = state.data.filter(r => String(r[i1]??'')===rk && String(r[i2]??'')===ck).length;
+          return `<td class="px-3 py-1.5 border-b">${cnt}</td>`;
+        }).join('')}</tr>`).join('')}</tbody>
+      `;
+    }
+
+    function updateFlowchart() {
+      const vt = document.getElementById('flowVarType').value;
+      const g = document.getElementById('flowGoal').value;
+      const norm = document.getElementById('flowNormal').value === 'yes';
+      let test = '', why = '';
+
+      if (g === 'pred') {
+        test = vt === 'cat-cat' ? 'Regresión logística' : 'Regresión lineal simple';
+        why = 'Se usa cuando quieres predecir o explicar el valor de una variable de respuesta a partir de otra.';
+      } else if (vt === 'num-num') {
+        test = norm ? 'Correlación de Pearson' : 'Correlación de Spearman';
+        why = norm ? 'Evalúa si dos variables numéricas se mueven juntas de forma lineal.' : 'Alternativa no paramétrica ideal cuando no hay normalidad o hay datos ordinales.';
+      } else if (vt === 'cat-cat') {
+        test = norm ? 'Chi-cuadrado de independencia' : 'Prueba exacta de Fisher';
+        why = norm ? 'Comprueba si dos categorías están asociadas cuando las frecuencias esperadas son ≥ 5.' : 'Se recomienda en tablas 2×2 cuando hay frecuencias esperadas menores a 5.';
+      } else if (vt === 'num-2grp') {
+        test = norm ? 't de Student' : 'U de Mann-Whitney';
+        why = norm ? 'Compara los promedios de dos grupos independientes con distribución normal.' : 'Compara las medianas/rangos de dos grupos independientes sin asumir normalidad.';
+      } else {
+        test = norm ? 'ANOVA de un factor' : 'Kruskal-Wallis';
+        why = norm ? 'Compara simultáneamente las medias de 3 o más grupos.' : 'Alternativa no paramétrica para comparar 3 o más grupos.';
+      }
+
+      document.getElementById('flowResult').innerHTML = `
+        <div class="text-xs font-bold uppercase text-teal-700 mb-1">Prueba recomendada</div>
+        <div class="text-xl font-black text-teal-950 mb-1">${test}</div>
+        <p class="text-sm text-slate-700">${why}</p>
+      `;
+    }
+
+    function answerChallenge(correct) {
+      const fb = document.getElementById('challengeFeedback');
+      fb.classList.remove('hidden');
+      if (correct) {
+        fb.className = 'text-xs mt-3 font-semibold text-teal-700';
+        fb.textContent = '¡Correcto! U de Mann-Whitney es la prueba adecuada para 2 grupos independientes sin normalidad. (+50 XP)';
+        addXP(50);
+      } else {
+        fb.className = 'text-xs mt-3 font-semibold text-rose-700';
+        fb.textContent = 'Casi. Como los datos NO son normales y comparas 2 grupos independientes, prueba con otra opción.';
+      }
+    }
+
+    updateHeader();
+    if (!state.user) showWelcomeModal();
+    setDataset(SAMPLES.jueces);
+    updateFlowchart();
+  </script>
+</body>
+</html>
