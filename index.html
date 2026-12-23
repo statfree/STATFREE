@@ -17,22 +17,36 @@
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
 
-  <!-- Modal de bienvenida -->
-  <div id="welcomeModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-teal-100">
-      <div class="flex items-center gap-2 mb-2">
-        <span class="bg-teal-600 text-white font-bold px-2.5 py-1 rounded-lg text-sm">STATFREE</span>
-        <span class="text-xs text-teal-700 font-medium">Ranking en vivo</span>
+<!-- Modal de bienvenida -->
+  <div id="welcomeModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-3xl max-w-xl w-full p-7 sm:p-10 shadow-2xl border border-teal-100 text-center">
+      <div class="inline-flex items-center gap-2 bg-teal-50 border border-teal-200 px-3 py-1 rounded-full mb-4">
+        <span class="w-2 h-2 rounded-full bg-teal-500 animate-pulse"></span>
+        <span class="text-xs sm:text-sm font-semibold text-teal-800">Ranking en vivo</span>
       </div>
-      <h2 class="text-xl font-bold text-slate-900 mb-1">¡Bienvenido a STATFREE!</h2>
-      <p class="text-sm text-slate-500 mb-4">Estadística libre, visual e interactiva</p>
-      <blockquote class="border-l-4 border-teal-500 pl-3 italic text-slate-600 text-sm mb-5">
+
+      <h1 class="text-4xl sm:text-5xl md:text-6xl font-black tracking-tight text-teal-700 mb-2">
+        STATFREE
+      </h1>
+      <p class="text-base sm:text-lg text-slate-500 font-medium mb-5">
+        Estadística libre, visual e interactiva
+      </p>
+
+      <blockquote class="bg-teal-50/70 border-l-4 border-teal-500 rounded-r-2xl px-4 py-3 sm:px-5 sm:py-4 italic text-slate-700 text-sm sm:text-base text-left mb-6">
         «Si torturas los datos lo suficiente, la naturaleza siempre confesará»
-        <footer class="mt-1 text-xs font-semibold not-italic text-teal-700">Premio Nobel: Ronald Coase</footer>
+        <footer class="mt-1.5 text-xs sm:text-sm font-bold not-italic text-teal-700">
+          Premio Nobel: Ronald Coase
+        </footer>
       </blockquote>
-      <label class="block text-sm font-medium text-slate-700 mb-1">¿Cómo te llamas o qué apodo quieres usar en el ranking?</label>
-      <input id="usernameInput" type="text" placeholder="Ej: Ana_Enfermería" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 mb-4" />
-      <button onclick="saveUsername()" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-semibold py-2.5 rounded-xl transition">
+
+      <div class="text-left">
+        <label class="block text-sm sm:text-base font-semibold text-slate-700 mb-2">
+          ¿Cómo te llamas o qué apodo quieres usar en el ranking?
+        </label>
+        <input id="usernameInput" type="text" placeholder="Ej: Ana_Enfermería" class="w-full border-2 border-slate-200 rounded-2xl px-4 py-3 text-base focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-200 mb-4" />
+      </div>
+
+      <button onclick="saveUsername()" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold text-base sm:text-lg py-3.5 rounded-2xl shadow-lg shadow-teal-600/25 transition">
         Entrar sin contraseña
       </button>
     </div>
