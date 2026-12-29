@@ -107,43 +107,55 @@
 
   <!-- Navegación de 3 Fases -->
   <main class="max-w-6xl w-full mx-auto px-4 py-6 flex-1">
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
-      <button onclick="switchPhase(1)" id="navPhase1" class="phase-active border-2 rounded-2xl p-4 text-left transition shadow-sm">
-        <div class="flex justify-between items-start mb-1">
-          <span class="text-xs font-bold uppercase tracking-wider text-teal-700">Fase 1</span>
-          <span class="text-xs bg-teal-100 text-teal-800 px-2 py-0.5 rounded-full font-medium">EDA</span>
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
+      <button onclick="switchPhase(1)" id="navPhase1" class="phase-active border-2 border-teal-500 bg-teal-50/70 rounded-2xl p-4 text-left transition shadow-sm flex items-start gap-3">
+        <span class="text-3xl bg-white border border-teal-200 w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 shadow-sm">🔍</span>
+        <div>
+          <div class="flex items-center gap-2 mb-1">
+            <span class="text-xs font-bold uppercase tracking-wider text-teal-700">Fase 1</span>
+            <span class="text-[11px] bg-teal-600 text-white px-2 py-0.5 rounded-full font-semibold">EDA</span>
+          </div>
+          <h2 class="font-bold text-slate-900">Análisis Exploratorio</h2>
+          <p class="text-xs text-slate-600 mt-0.5">Limpieza, calidad, detector de variables y baremación.</p>
         </div>
-        <h2 class="font-bold text-slate-900">Análisis Exploratorio</h2>
-        <p class="text-xs text-slate-500 mt-0.5">Limpieza, calidad, detector de variables y baremación.</p>
       </button>
 
-      <button onclick="switchPhase(2)" id="navPhase2" class="bg-white border-2 border-slate-200 hover:border-teal-300 rounded-2xl p-4 text-left transition shadow-sm">
-        <div class="flex justify-between items-start mb-1">
-          <span class="text-xs font-bold uppercase tracking-wider text-teal-700">Fase 2</span>
-          <span class="text-xs bg-cyan-100 text-cyan-800 px-2 py-0.5 rounded-full font-medium">Descriptivo</span>
+      <button onclick="switchPhase(2)" id="navPhase2" class="bg-white border-2 border-cyan-200 hover:border-cyan-400 rounded-2xl p-4 text-left transition shadow-sm flex items-start gap-3">
+        <span class="text-3xl bg-cyan-50 border border-cyan-200 w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 shadow-sm">📊</span>
+        <div>
+          <div class="flex items-center gap-2 mb-1">
+            <span class="text-xs font-bold uppercase tracking-wider text-cyan-700">Fase 2</span>
+            <span class="text-[11px] bg-cyan-600 text-white px-2 py-0.5 rounded-full font-semibold">Descriptivo</span>
+          </div>
+          <h2 class="font-bold text-slate-900">Univariado y Bivariado</h2>
+          <p class="text-xs text-slate-600 mt-0.5">Frecuencias, gráficos y tablas conjuntas (sin p-valor).</p>
         </div>
-        <h2 class="font-bold text-slate-900">Univariado y Bivariado</h2>
-        <p class="text-xs text-slate-500 mt-0.5">Frecuencias, gráficos y tablas conjuntas (sin p-valor).</p>
       </button>
 
-      <button onclick="switchPhase(3)" id="navPhase3" class="bg-white border-2 border-slate-200 hover:border-teal-300 rounded-2xl p-4 text-left transition shadow-sm">
-        <div class="flex justify-between items-start mb-1">
-          <span class="text-xs font-bold uppercase tracking-wider text-teal-700">Fase 3</span>
-          <span class="text-xs bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-full font-medium">Inferencial</span>
+      <button onclick="switchPhase(3)" id="navPhase3" class="bg-white border-2 border-indigo-200 hover:border-indigo-400 rounded-2xl p-4 text-left transition shadow-sm flex items-start gap-3">
+        <span class="text-3xl bg-indigo-50 border border-indigo-200 w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 shadow-sm">🎯</span>
+        <div>
+          <div class="flex items-center gap-2 mb-1">
+            <span class="text-xs font-bold uppercase tracking-wider text-indigo-700">Fase 3</span>
+            <span class="text-[11px] bg-indigo-600 text-white px-2 py-0.5 rounded-full font-semibold">Inferencial</span>
+          </div>
+          <h2 class="font-bold text-slate-900">Análisis Inferencial</h2>
+          <p class="text-xs text-slate-600 mt-0.5">Normalidad, Chi², Pearson, Spearman, t de Student y Mann-Whitney.</p>
         </div>
-        <h2 class="font-bold text-slate-900">Análisis Inferencial</h2>
-        <p class="text-xs text-slate-500 mt-0.5">Normalidad, Chi², Pearson, Spearman, t de Student y Mann-Whitney.</p>
       </button>
     </div>
-
     <!-- FASE 1: EDA -->
     <section id="phase1" class="space-y-6">
       <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <div>
-            <h3 class="text-lg font-bold text-slate-900">📥 1. Sube o ingresa tus datos</h3>
-            <p class="text-xs text-slate-500">Elige la vía más cómoda para ti. Todo se procesa en tu navegador.</p>
+            <div class="flex items-center gap-3">
+            <span class="text-2xl bg-teal-50 border-2 border-teal-200 w-11 h-11 rounded-2xl flex items-center justify-center shrink-0">📥</span>
+            <div>
+              <h3 class="text-lg font-bold text-teal-900">1. Sube o ingresa tus datos</h3>
+              <p class="text-xs text-slate-500">Elige la vía más cómoda para ti. Todo se procesa en tu navegador.</p>
+            </div>
           </div>
+
           <button onclick="openVideo('Cómo cargar y limpiar tus datos', 'Aprende en 60 segundos a subir tu tabla desde Excel, CSV o una captura de pantalla.')" class="text-xs bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 px-3 py-1.5 rounded-xl font-semibold">
             ▶ Ver en 60 seg
           </button>
@@ -241,10 +253,14 @@
       <!-- Vista previa EDITABLE, Diagnóstico de Calidad, Detector y Baremación -->
       <div id="previewCard" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hidden space-y-6">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 class="font-bold text-slate-900">📋 2. Vista previa editable y limpieza rápida</h3>
-            <p id="datasetSummary" class="text-xs text-slate-500"></p>
+            <div class="flex items-center gap-3">
+            <span class="text-2xl bg-blue-50 border-2 border-blue-200 w-11 h-11 rounded-2xl flex items-center justify-center shrink-0">📋</span>
+            <div>
+              <h3 class="text-base font-bold text-blue-900">2. Vista previa editable y limpieza rápida</h3>
+              <p id="datasetSummary" class="text-xs text-slate-500"></p>
+            </div>
           </div>
+
           <span id="decimalBadge" class="text-xs bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-1 rounded-full font-medium"></span>
         </div>
 
@@ -261,9 +277,12 @@
 
         <!-- PASO 3: DIAGNÓSTICO DE CALIDAD Y DETECTOR DE VARIABLES (ANTES DE BAREMAR) -->
         <div class="border-t border-slate-100 pt-5 space-y-3">
-          <div>
-            <h4 class="text-sm font-bold text-slate-900">🔍 3. Diagnóstico de calidad y tipo de variables</h4>
-            <p class="text-xs text-slate-500">Verifica que todas tengan el mismo conteo (n), revisa si hay datos vacíos/NA u outliers (IQR) y confirma el tipo de cada variable.</p>
+          <div class="flex items-center gap-3">
+            <span class="text-2xl bg-emerald-50 border-2 border-emerald-200 w-11 h-11 rounded-2xl flex items-center justify-center shrink-0">🔍</span>
+            <div>
+              <h4 class="text-base font-bold text-emerald-900">3. Diagnóstico de calidad y tipo de variables</h4>
+              <p class="text-xs text-slate-500">Verifica que todas tengan el mismo conteo (n), revisa si hay datos vacíos/NA u outliers (IQR) y confirma el tipo de cada variable.</p>
+            </div>
           </div>
           <div id="varDetectorGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
         </div>
@@ -271,10 +290,15 @@
         <!-- PASO 4: CREADOR DE NUEVAS COLUMNAS Y BAREMACIÓN (DESPUÉS DE RECONOCER) -->
         <div class="bg-slate-50 border border-purple-200 rounded-2xl p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h4 class="text-sm font-bold text-purple-900">🧪 4. Crear nueva columna / Agrupar o Baremar</h4>
-              <p class="text-xs text-slate-600">Elige 1 variable (para agruparla o baremarla directo) o varias (para sumarlas/promediarlas primero).</p>
+            <div class="flex items-center gap-3">
+              <span class="text-2xl bg-purple-100 border-2 border-purple-300 w-11 h-11 rounded-2xl flex items-center justify-center shrink-0">🧪</span>
+              <div>
+                <h4 class="text-base font-bold text-purple-900">4. Crear nueva columna / Agrupar o Baremar</h4>
+                <p class="text-xs text-slate-600">Elige 1 variable (para agruparla o baremarla directo) o varias (para sumarlas/promediarlas primero).</p>
+              </div>
             </div>
+
+
             <div class="flex gap-1.5">
               <button onclick="toggleCalcChecks(true)" class="text-[11px] bg-white border border-purple-200 hover:bg-purple-50 text-purple-800 px-2.5 py-1 rounded-lg font-medium">Marcar todas</button>
               <button onclick="toggleCalcChecks(false)" class="text-[11px] bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 px-2.5 py-1 rounded-lg font-medium">Limpiar</button>
@@ -341,8 +365,10 @@
           <!-- PASO 5: VISTA PREVIA DESPUÉS DE BAREMAR -->
           <div id="baremoPreviewWrap" class="hidden bg-white border border-emerald-200 rounded-xl p-3.5 space-y-3 mt-2">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <h5 class="text-xs font-bold text-emerald-800">✅ 5. Resultado de la nueva variable (vista previa)</h5>
-              <span id="baremoPreviewMeta" class="text-[11px] text-slate-500"></span>
+              <div class="flex items-center gap-2.5">
+                <span class="text-2xl bg-emerald-50 border border-emerald-200 w-9 h-9 rounded-xl flex items-center justify-center shrink-0">✅</span>
+                <h5 class="text-sm font-bold text-emerald-800">5. Resultado de la nueva variable (vista previa)</h5>
+              </div>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div class="overflow-x-auto border border-slate-200 rounded-lg">
