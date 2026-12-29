@@ -1277,10 +1277,29 @@
         document.getElementById('descInterpretation').textContent = state.interpMode === 'easy'
           ? `En la vida real, el valor típico de "${v1}" ronda ${mean.toFixed(2)}, con datos que van desde ${min} hasta ${max}.`
           : `Para la variable ${v1} (n = ${nums.length}), se observó una media de ${mean.toFixed(2)} y una mediana de ${med.toFixed(2)} (mín. = ${min}; máx. = ${max}).`;
-        const freq = {};
-        nums.forEach(n => freq[n] = (freq[n]||0)+1);
-        labels = Object.keys(freq).sort((a,b)=>a-b);
-        counts = labels.map(k => freq[k]);
+                const uniqueNums = [...new Set(nums)];
+        if (uniqueNums.length > 6 && max > min) {
+          const k = Math.max(4, Math.min(8, Math.round(1 + 3.322 * Math.log10(nums.length))));
+          const binWidth = (max - min) / k;
+          labels = [];
+          counts = new Array(k).fill(0);
+          for (let i = 0; i < k; i++) {
+            const start = min + i * binWidth;
+            const end = start + binWidth;
+            labels.push(`${start.toFixed(1)}–${end.toFixed(1)}`);
+          }
+          nums.forEach(n => {
+            let idx = Math.floor((n - min) / binWidth);
+            if (idx >= k) idx = k - 1;
+            counts[idx]++;
+          });
+        } else {
+          const freq = {};
+          nums.forEach(n => freq[n] = (freq[n]||0)+1);
+          labels = Object.keys(freq).sort((a,b)=>a-b);
+          counts = labels.map(k => freq[k]);
+        }
+
       } else {
         const freq = {};
         vals.forEach(v => freq[v] = (freq[v]||0)+1);
