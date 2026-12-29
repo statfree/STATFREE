@@ -597,6 +597,7 @@
       ocrData: [],
       createdCols: [],
       lastBaremo: null,
+      createdPreviews: {},
       interpMode: 'easy',
       chartStyle: 'bar',
       numChartMode: 'hist',
@@ -840,6 +841,7 @@
       state.data = rows.slice(1).map(r => state.headers.map((_, c) => r[c] ?? ''));
       state.types = {};
       state.createdCols = [];
+      state.createdPreviews = {};
       state.lastBaremo = null;
       document.getElementById('baremoPreviewWrap').classList.add('hidden');
 
@@ -994,12 +996,17 @@
       const createdList = document.getElementById('createdColsList');
       if (state.createdCols && state.createdCols.length > 0) {
         createdWrap.classList.remove('hidden');
-        createdList.innerHTML = state.createdCols.map(name => `
-          <span class="inline-flex items-center gap-1 text-[11px] bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-full font-medium">
-            ${name}
-            <button onclick="deleteCreatedColumn('${name.replace(/'/g, "\\'")}')" class="text-rose-600 hover:text-rose-800 font-bold ml-0.5" title="Eliminar columna">×</button>
-          </span>
-        `).join('');
+        createdList.innerHTML = state.createdCols.map(name => {
+          const isActive = state.lastBaremo && state.lastBaremo.name === name;
+          const safeName = name.replace(/'/g, "\\'");
+          return `
+            <span class="inline-flex items-center gap-1 text-[11px] px-2.5 py-0.5 rounded-full font-medium border transition ${isActive ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' : 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'}">
+              <button onclick="viewCreatedColumn('${safeName}')" class="cursor-pointer font-semibold" title="Ver vista previa de ${name}">${name}</button>
+              <button onclick="deleteCreatedColumn('${safeName}')" class="${isActive ? 'text-emerald-100 hover:text-white' : 'text-rose-600 hover:text-rose-800'} font-bold ml-0.5" title="Eliminar columna">×</button>
+            </span>
+          `;
+        }).join('');
+
       } else {
         createdWrap.classList.add('hidden');
       }
@@ -1014,6 +1021,19 @@
       else if (state.headers.length > 0) document.getElementById('descVar1').selectedIndex = 0;
       if (v2Prev === '' || state.headers.includes(v2Prev)) document.getElementById('descVar2').value = v2Prev;
       else document.getElementById('descVar2').value = '';
+    }
+    function viewCreatedColumn(name) {
+      const idx = state.headers.indexOf(name);
+      if (idx === -1) return;
+      state.lastBaremo = { name };
+      const saved = state.createdPreviews && state.createdPreviews[name];
+      if (saved) {
+        renderBaremoPreview(name, saved.origLabel, saved.origVals, saved.finalVals);
+      } else {
+        const finalVals = state.data.map(r => r[idx] ?? '');
+        renderBaremoPreview(name, name, finalVals, finalVals);
+      }
+      refreshAnalysisViews();
     }
 
     function deleteCreatedColumn(name) {
@@ -1249,7 +1269,7 @@
 
       const origLabel = checked.length === 1 ? state.headers[checked[0]] : (baseOp === 'sum' ? 'Suma' : 'Promedio');
       state.lastBaremo = { name: newName };
-
+      state.createdPreviews[newName] = { origLabel, origVals: baseVals, finalVals };
       fb.className = 'text-xs font-semibold text-emerald-700';
       fb.textContent = `✅ Columna "${newName}" creada (${colType}). Ya puedes ver el resultado abajo y usarla en Fase 2 y Fase 3.`;
       refreshAnalysisViews();
