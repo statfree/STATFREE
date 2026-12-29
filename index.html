@@ -416,6 +416,12 @@
               <button onclick="setChartStyle('bar')" id="btnChartBar" class="tab-active border text-xs px-2.5 py-1 rounded-lg font-semibold">📊 Barras</button>
               <button onclick="setChartStyle('doughnut')" id="btnChartDonut" class="tab-inactive border text-xs px-2.5 py-1 rounded-lg font-semibold">🍩 Dona</button>
             </div>
+            <div id="numChartToggle" class="flex items-center gap-2 mb-2 hidden">
+              <span class="text-[11px] font-semibold text-slate-500">Vista numérica:</span>
+              <button onclick="setNumChartMode('hist')" id="btnNumHist" class="tab-active border text-xs px-2.5 py-1 rounded-lg font-semibold">📊 Histograma (agrupado)</button>
+              <button onclick="setNumChartMode('raw')" id="btnNumRaw" class="tab-inactive border text-xs px-2.5 py-1 rounded-lg font-semibold">📈 Sin agrupar</button>
+            </div>
+
             <canvas id="descChart" height="220"></canvas>
             <p class="text-xs text-slate-500 mt-2 italic">💡 Qué mirar: observa dónde se concentran la mayoría de tus datos.</p>
           </div>
@@ -591,6 +597,7 @@
       lastBaremo: null,
       interpMode: 'easy',
       chartStyle: 'bar',
+      numChartMode: 'hist',
       chart: null
     };
 
@@ -1251,6 +1258,12 @@
       document.getElementById('btnChartDonut').className = (style === 'doughnut' ? 'tab-active' : 'tab-inactive') + ' border text-xs px-2.5 py-1 rounded-lg font-semibold';
       renderDescriptive();
     }
+    function setNumChartMode(mode) {
+      state.numChartMode = mode;
+      document.getElementById('btnNumHist').className = (mode === 'hist' ? 'tab-active' : 'tab-inactive') + ' border text-xs px-2.5 py-1 rounded-lg font-semibold';
+      document.getElementById('btnNumRaw').className = (mode === 'raw' ? 'tab-active' : 'tab-inactive') + ' border text-xs px-2.5 py-1 rounded-lg font-semibold';
+      renderDescriptive();
+    }
 
     function renderDescriptive() {
       if (!state.headers.length) return;
@@ -1287,7 +1300,7 @@
 
         // Agrupar en intervalos (Histograma con Regla de Sturges) si hay más de 6 valores distintos
         const uniqueNums = [...new Set(nums)];
-        if (uniqueNums.length > 6 && max > min) {
+        if (state.numChartMode === 'hist' && uniqueNums.length > 6 && max > min) {
           const k = Math.max(4, Math.min(8, Math.round(1 + 3.322 * Math.log10(nums.length))));
           const binWidth = (max - min) / k;
           labels = [];
@@ -1357,47 +1370,91 @@
 
       // Gráfico automático: Univariado (1 variable) o Barras Agrupadas (2 variables)
       const varType = state.types[v1] || 'Nominal';
-      const toggleWrap = document.getElementById('chartTypeToggle');
-      const isBivariate = Boolean(v2);
+      const toggleWrap = document.getElementById('chartTypeToggle');const isBivariate = Boolean(v2);
+      const numToggleWrap = document.getElementById('numChartToggle');
       if (toggleWrap) toggleWrap.classList.toggle('hidden', isBivariate || varType === 'Numérica');
+      if (numToggleWrap) numToggleWrap.classList.toggle('hidden', isBivariate || varType !== 'Numérica');
 
       let chartConfig;
       if (isBivariate) {
-        // Gráfico bivariado: Barras agrupadas (v1 en el eje X, categorías de v2 en colores)
         const i2 = state.headers.indexOf(v2);
-        const validPairs = state.data
-          .map(r => [String(r[i1] ?? '').trim(), String(r[i2] ?? '').trim()])
-          .filter(([a, b]) => a !== '' && b !== '');
-        const xKeys = [...new Set(validPairs.map(p => p[0]))];
-        const gKeys = [...new Set(validPairs.map(p => p[1]))];
-        const palette = ['#0d9488', '#0284c7', '#f59e0b', '#8b5cf6', '#e11d48', '#10b981', '#64748b'];
+        const isV2Num = state.types[v2] === 'Numérica';
 
-        chartConfig = {
-          type: 'bar',
-          data: {
-            labels: xKeys,
-            datasets: gKeys.map((gk, idx) => ({
-              label: gk,
-              data: xKeys.map(xk => validPairs.filter(p => p[0] === xk && p[1] === gk).length),
-              backgroundColor: palette[idx % palette.length],
-              borderRadius: 6
+        if (isNum && isV2Num) {
+          // Gráfico de dispersión (Scatter) para 2 variables numéricas
+          const pts = state.data
+            .map(r => ({
+              x: parseFloat(String(r[i1] ?? '').replace(',', '.')),
+              y: parseFloat(String(r[i2] ?? '').replace(',', '.'))
             }))
-          },
-          options: {
-            plugins: {
-              legend: { position: 'bottom' },
-              title: {
-                display: true,
-                text: `Barras agrupadas: ${v1} × ${v2}`,
-                color: '#0f766e',
-                font: { size: 12 }
-              }
+            .filter(p => !isNaN(p.x) && !isNaN(p.y));
+
+          chartConfig = {
+            type: 'scatter',
+            data: {
+              datasets: [{
+                label: `${v1} vs ${v2}`,
+                data: pts,
+                backgroundColor: '#0284c7',
+                borderColor: '#0369a1',
+                pointRadius: 5,
+                pointHoverRadius: 7
+              }]
             },
-            responsive: true,
-            scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
-          }
-        };
+            options: {
+              plugins: {
+                legend: { display: false },
+                title: {
+                  display: true,
+                  text: `Gráfico de dispersión: ${v1} (X) vs ${v2} (Y)`,
+                  color: '#0369a1',
+                  font: { size: 12 }
+                }
+              },
+              responsive: true,
+              scales: {
+                x: { title: { display: true, text: v1 } },
+                y: { title: { display: true, text: v2 } }
+              }
+            }
+          };
+        } else {
+          // Gráfico bivariado: Barras agrupadas
+          const validPairs = state.data
+            .map(r => [String(r[i1] ?? '').trim(), String(r[i2] ?? '').trim()])
+            .filter(([a, b]) => a !== '' && b !== '');
+          const xKeys = [...new Set(validPairs.map(p => p[0]))];
+          const gKeys = [...new Set(validPairs.map(p => p[1]))];
+          const palette = ['#0d9488', '#0284c7', '#f59e0b', '#8b5cf6', '#e11d48', '#10b981', '#64748b'];
+
+          chartConfig = {
+            type: 'bar',
+            data: {
+              labels: xKeys,
+              datasets: gKeys.map((gk, idx) => ({
+                label: gk,
+                data: xKeys.map(xk => validPairs.filter(p => p[0] === xk && p[1] === gk).length),
+                backgroundColor: palette[idx % palette.length],
+                borderRadius: 6
+              }))
+            },
+            options: {
+              plugins: {
+                legend: { position: 'bottom' },
+                title: {
+                  display: true,
+                  text: `Barras agrupadas: ${v1} × ${v2}`,
+                  color: '#0f766e',
+                  font: { size: 12 }
+                }
+              },
+              responsive: true,
+              scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+            }
+          };
+        }
       } else if (varType === 'Numérica') {
+        const isHist = state.numChartMode === 'hist';
         chartConfig = {
           type: 'bar',
           data: {
@@ -1405,18 +1462,25 @@
             datasets: [{
               label: `Frecuencia de ${v1}`,
               data: counts,
-              backgroundColor: '#0891b2',
+              backgroundColor: isHist ? '#0891b2' : '#0284c7',
               borderColor: '#ffffff',
               borderWidth: 1,
-              borderRadius: 2,
-              categoryPercentage: 1.0,
-              barPercentage: 0.98
+              borderRadius: isHist ? 2 : 5,
+              categoryPercentage: isHist ? 1.0 : 0.8,
+              barPercentage: isHist ? 0.98 : 0.85
             }]
           },
           options: {
             plugins: {
               legend: { display: false },
-              title: { display: true, text: `Histograma (${varType}) — distribución en intervalos`, color: '#0e7490', font: { size: 12 } }
+              title: {
+                display: true,
+                text: isHist
+                  ? `Histograma (${varType}) — distribución en intervalos`
+                  : `Valores sin agrupar (${varType}) — frecuencia por valor exacto`,
+                color: '#0e7490',
+                font: { size: 12 }
+              }
             },
             responsive: true,
             scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
