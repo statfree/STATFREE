@@ -880,4 +880,691 @@
         if (totalOutliers > 0) msgs.push(`🔎 <strong>${totalOutliers}</strong> posibles datos atípicos (outliers por IQR) en: <strong>${outlierAlerts.join(', ')}</strong>. Revisa si son errores de tipeo.`);
         warn.innerHTML = msgs.map(m => `<div>${m}</div>`).join('');
       } else {
-        warn.classList.add('
+        warn.classList.add('hidden');
+      }
+
+      // Tabla editable resaltando vacíos/NA y outliers
+      document.getElementById('previewTable').innerHTML = `
+        <thead class="bg-slate-100 text-slate-800 sticky top-0">
+          <tr>${state.headers.map(h => `<th class="px-2 py-2 border-b border-slate-200 font-bold whitespace-nowrap">${h}</th>`).join('')}</tr>
+        </thead>
+        <tbody>
+          ${state.data.slice(0, 50).map((r, ri) => `
+            <tr class="hover:bg-slate-50">
+              ${state.headers.map((_, ci) => {
+                const isMiss = isMissingVal(r[ci]);
+                const isOut = cellOutliers.has(`${ri}-${ci}`);
+                const bg = isMiss ? 'bg-amber-100' : (isOut ? 'bg-orange-100' : '');
+                const title = isMiss ? 'Celda vacía o NA' : (isOut ? 'Posible dato atípico (outlier IQR)' : '');
+                return `
+                  <td class="border-b border-slate-100 p-0.5 ${bg}" title="${title}">
+                    <input value="${String(r[ci]??'').replace(/"/g, '&quot;')}" onchange="updateCell(${ri}, ${ci}, this.value)" class="w-full min-w-[70px] px-2 py-1 bg-transparent focus:bg-white focus:outline-none focus:ring-1 focus:ring-teal-500 rounded" />
+                  </td>
+                `;
+              }).join('')}
+            </tr>
+          `).join('')}
+        </tbody>
+      `;
+
+      // Paso 3: Diagnóstico de calidad + Detector de variables
+      document.getElementById('varDetectorGrid').innerHTML = state.headers.map((h, c) => {
+        const sampleVals = [...new Set(
+          state.data.map(r => String(r[c] ?? '').trim()).filter(v => !isMissingVal(v))
+        )].slice(0, 4).join(', ');
+        const safeKey = h.replace(/'/g, "\\'");
+        const st = colStats[h];
+        const isComplete = st.missing === 0;
+
+        return `
+          <div class="border ${isComplete ? 'border-slate-200 bg-white' : 'border-amber-300 bg-amber-50/40'} rounded-xl p-3 flex flex-col gap-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="truncate">
+                <div class="text-xs font-bold text-slate-900 truncate" title="${h}">${h}</div>
+                <div class="text-[11px] text-blue-700 font-medium truncate">Ej: ${sampleVals || '(sin datos)'}</div>
+              </div>
+              <select onchange="state.types['${safeKey}']=this.value; refreshAnalysisViews();" class="text-xs border border-blue-200 bg-blue-50/50 rounded-lg px-2 py-1 text-blue-900 font-medium shrink-0">
+                <option ${state.types[h]==='Numérica'?'selected':''}>Numérica</option>
+                <option ${state.types[h]==='Nominal'?'selected':''}>Nominal</option>
+                <option ${state.types[h]==='Ordinal'?'selected':''}>Ordinal</option>
+              </select>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 text-[10px] font-semibold">
+              <span class="px-2 py-0.5 rounded-full ${isComplete ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-100 text-amber-800 border border-amber-200'}">
+                ${isComplete ? '✅' : '⚠️'} n = ${st.valid}/${st.total} ${isComplete ? 'completa' : `(faltan ${st.missing})`}
+              </span>
+              ${st.outCount > 0 ? `<span class="px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 border border-orange-200">🔎 ${st.outCount} atípico${st.outCount>1?'s':''}</span>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Lista de checkboxes para Paso 4 (Agrupar / Baremar)
+      document.getElementById('calcColList').innerHTML = state.headers.map((h, i) => `
+        <label class="flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer hover:bg-purple-50 rounded px-1.5 py-1 truncate">
+          <input type="checkbox" class="calc-col-check rounded text-purple-600 shrink-0" value="${i}" onchange="updateCalcUI()" />
+          <span class="truncate" title="${h}">${h}</span>
+        </label>
+      `).join('');
+
+      // Historial de columnas creadas
+      const createdWrap = document.getElementById('createdColsWrap');
+      const createdList = document.getElementById('createdColsList');
+      if (state.createdCols && state.createdCols.length > 0) {
+        createdWrap.classList.remove('hidden');
+        createdList.innerHTML = state.createdCols.map(name => `
+          <span class="inline-flex items-center gap-1 text-[11px] bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-full font-medium">
+            ${name}
+            <button onclick="deleteCreatedColumn('${name.replace(/'/g, "\\'")}')" class="text-rose-600 hover:text-rose-800 font-bold ml-0.5" title="Eliminar columna">×</button>
+          </span>
+        `).join('');
+      } else {
+        createdWrap.classList.add('hidden');
+      }
+
+      // Actualizar selectores de Fase 2 conservando selección previa
+      const v1Prev = document.getElementById('descVar1').value;
+      const v2Prev = document.getElementById('descVar2').value;
+      const opts = state.headers.map(h => `<option value="${h}">${h}</option>`).join('');
+      document.getElementById('descVar1').innerHTML = opts;
+      document.getElementById('descVar2').innerHTML = opts;
+      if (state.headers.includes(v1Prev)) document.getElementById('descVar1').value = v1Prev;
+      if (state.headers.includes(v2Prev)) document.getElementById('descVar2').value = v2Prev;
+      else if (state.headers.length > 1) document.getElementById('descVar2').selectedIndex = 1;
+    }
+
+    function deleteCreatedColumn(name) {
+      const idx = state.headers.indexOf(name);
+      if (idx === -1) return;
+      state.headers.splice(idx, 1);
+      delete state.types[name];
+      state.data.forEach(r => r.splice(idx, 1));
+      state.createdCols = state.createdCols.filter(c => c !== name);
+      if (state.lastBaremo && state.lastBaremo.name === name) {
+        state.lastBaremo = null;
+        document.getElementById('baremoPreviewWrap').classList.add('hidden');
+      }
+      refreshAnalysisViews();
+    }
+
+    function toggleCalcChecks(checked) {
+      document.querySelectorAll('.calc-col-check').forEach(cb => cb.checked = checked);
+      updateCalcUI();
+    }
+
+    function getDefaultLabels(n) {
+      if (n === 2) return 'Bajo, Alto';
+      if (n === 3) return 'Bajo, Medio, Alto';
+      if (n === 4) return 'Deficiente, Regular, Bueno, Excelente';
+      if (n === 5) return 'Muy bajo, Bajo, Medio, Alto, Muy alto';
+      return Array.from({ length: n }, (_, i) => `Nivel ${i + 1}`).join(', ');
+    }
+
+    function updateCalcUI() {
+      const checked = [...document.querySelectorAll('.calc-col-check:checked')].map(cb => state.headers[parseInt(cb.value, 10)]);
+      const baseOpEl = document.getElementById('calcBaseOp');
+      if (checked.length === 1 && baseOpEl.value === 'sum') baseOpEl.value = 'none';
+
+      const scale = document.getElementById('calcScale').value;
+      const levelsWrap = document.getElementById('calcLevelsWrap');
+      const manualWrap = document.getElementById('calcManualWrap');
+      const labelsWrap = document.getElementById('calcLabelsWrap');
+      const labelsInput = document.getElementById('calcLabels');
+      const nameInput = document.getElementById('calcName');
+
+      levelsWrap.classList.toggle('hidden', !(scale === 'quantiles' || scale === 'stanines_n'));
+      manualWrap.classList.toggle('hidden', scale !== 'manual');
+      labelsWrap.classList.toggle('hidden', scale === 'none' || scale === 'stanines9');
+
+      if (scale === 'quantiles' || scale === 'stanines_n') {
+        const n = Math.max(2, Math.min(9, parseInt(document.getElementById('calcLevels').value || '3', 10)));
+        if (labelsInput.dataset.lastN !== String(n)) {
+          labelsInput.value = getDefaultLabels(n);
+          labelsInput.dataset.lastN = String(n);
+        }
+      } else if (scale === 'manual') {
+        const cuts = document.getElementById('calcManualCuts').value
+          .split(',').map(s => parseFloat(s.trim())).filter(x => !isNaN(x));
+        const n = Math.max(2, cuts.length + 1);
+        if (labelsInput.dataset.lastN !== String(n)) {
+          labelsInput.value = getDefaultLabels(n);
+          labelsInput.dataset.lastN = String(n);
+        }
+      }
+
+      const baseOp = baseOpEl.value;
+      const baseTag = checked.length === 1
+        ? checked[0].replace(/\s+/g, '_').slice(0, 18)
+        : (baseOp === 'sum' ? `Suma_${checked.length}vars` : `Prom_${checked.length}vars`);
+
+      let suffix = '';
+      if (scale === 'stanines9') suffix = '_Estaninos9';
+      else if (scale === 'stanines_n') suffix = `_MediaDE_${document.getElementById('calcLevels').value || 3}n`;
+      else if (scale === 'quantiles') suffix = `_Percentiles_${document.getElementById('calcLevels').value || 3}n`;
+      else if (scale === 'manual') suffix = '_Agrupado';
+
+      if (checked.length >= 1) {
+        nameInput.value = `${baseTag}${suffix}`;
+      }
+    }
+
+    function renderBaremoPreview(newName, origLabel, origVals, finalVals) {
+      document.getElementById('baremoPreviewWrap').classList.remove('hidden');
+      document.getElementById('baremoPreviewMeta').textContent = `Primeros ${Math.min(8, origVals.length)} casos · ${finalVals.filter(v => v !== '').length} válidos`;
+
+      document.getElementById('baremoCompareTable').innerHTML = `
+        <thead class="bg-slate-100 text-slate-700">
+          <tr>
+            <th class="px-2 py-1 border-b">Fila</th>
+            <th class="px-2 py-1 border-b">${origLabel}</th>
+            <th class="px-2 py-1 border-b text-emerald-800">${newName}</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${origVals.slice(0, 8).map((ov, i) => `
+            <tr class="border-b border-slate-100">
+              <td class="px-2 py-1 text-slate-400">${i + 1}</td>
+              <td class="px-2 py-1 font-medium">${ov === null ? '(vacío)' : ov}</td>
+              <td class="px-2 py-1 font-bold text-emerald-700">${finalVals[i] === '' ? '(vacío)' : finalVals[i]}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      `;
+
+      const freq = {};
+      const validFinal = finalVals.filter(v => v !== '');
+      validFinal.forEach(v => freq[v] = (freq[v] || 0) + 1);
+      const total = validFinal.length || 1;
+      document.getElementById('baremoFreqTable').innerHTML = `
+        <thead class="bg-emerald-50 text-emerald-900">
+          <tr>
+            <th class="px-2 py-1 border-b">Nivel / Valor</th>
+            <th class="px-2 py-1 border-b text-right">f</th>
+            <th class="px-2 py-1 border-b text-right">%</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${Object.keys(freq).map(k => `
+            <tr class="border-b border-slate-100">
+              <td class="px-2 py-1 font-medium">${k}</td>
+              <td class="px-2 py-1 text-right">${freq[k]}</td>
+              <td class="px-2 py-1 text-right font-semibold text-emerald-700">${((freq[k] / total) * 100).toFixed(1)}%</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      `;
+    }
+
+    function createCalculatedColumn() {
+      const checked = [...document.querySelectorAll('.calc-col-check:checked')].map(cb => parseInt(cb.value, 10));
+      const baseOp = document.getElementById('calcBaseOp').value;
+      const scale = document.getElementById('calcScale').value;
+      const rawName = document.getElementById('calcName').value.trim();
+      const fb = document.getElementById('calcFeedback');
+      fb.classList.remove('hidden');
+
+      if (checked.length < 1) {
+        fb.className = 'text-xs font-medium text-rose-600';
+        fb.textContent = '⚠️ Selecciona al menos 1 columna para crear o baremar.';
+        return;
+      }
+
+      const baseVals = state.data.map(row => {
+        const nums = checked
+          .map(ci => parseFloat(String(row[ci] ?? '').replace(',', '.')))
+          .filter(n => !isNaN(n));
+        if (nums.length === 0) return null;
+        if (checked.length === 1 || baseOp === 'none') return nums[0];
+        const sum = nums.reduce((a, b) => a + b, 0);
+        return baseOp === 'sum' ? sum : (sum / nums.length);
+      });
+
+      const validNums = baseVals.filter(v => v !== null);
+      if (validNums.length === 0) {
+        fb.className = 'text-xs font-medium text-rose-600';
+        fb.textContent = '⚠️ No se encontraron números válidos en las columnas seleccionadas.';
+        return;
+      }
+
+      let finalVals = [];
+      let colType = 'Numérica';
+
+      if (scale === 'none') {
+        finalVals = baseVals.map(v => v === null ? '' : Number(v.toFixed(2)));
+        colType = 'Numérica';
+      } else {
+        colType = 'Ordinal';
+        if (scale === 'stanines9') {
+          const mean = validNums.reduce((a, b) => a + b, 0) / validNums.length;
+          const sd = Math.sqrt(validNums.reduce((a, b) => a + (b - mean) ** 2, 0) / validNums.length) || 1;
+          finalVals = baseVals.map(v => {
+            if (v === null) return '';
+            const z = (v - mean) / sd;
+            const st = Math.max(1, Math.min(9, Math.round(5 + 2 * z)));
+            return `Estanino ${st}`;
+          });
+        } else if (scale === 'stanines_n') {
+          const nLv = Math.max(2, Math.min(9, parseInt(document.getElementById('calcLevels').value || '3', 10)));
+          const customLabels = document.getElementById('calcLabels').value.split(',').map(s => s.trim()).filter(Boolean);
+          const labels = Array.from({ length: nLv }, (_, i) => customLabels[i] || `Nivel ${i + 1}`);
+          const mean = validNums.reduce((a, b) => a + b, 0) / validNums.length;
+          const sd = Math.sqrt(validNums.reduce((a, b) => a + (b - mean) ** 2, 0) / validNums.length) || 1;
+          finalVals = baseVals.map(v => {
+            if (v === null) return '';
+            const z = (v - mean) / sd;
+            const idx = Math.max(0, Math.min(nLv - 1, Math.floor(((z + 2) / 4) * nLv)));
+            return labels[idx];
+          });
+        } else if (scale === 'quantiles') {
+          const nLv = Math.max(2, Math.min(9, parseInt(document.getElementById('calcLevels').value || '3', 10)));
+          const customLabels = document.getElementById('calcLabels').value.split(',').map(s => s.trim()).filter(Boolean);
+          const labels = Array.from({ length: nLv }, (_, i) => customLabels[i] || `Nivel ${i + 1}`);
+          const sorted = [...validNums].sort((a, b) => a - b);
+          const cuts = Array.from({ length: nLv - 1 }, (_, i) => {
+            const pos = Math.floor(((i + 1) / nLv) * (sorted.length - 1));
+            return sorted[pos];
+          });
+          finalVals = baseVals.map(v => {
+            if (v === null) return '';
+            let idx = 0;
+            while (idx < cuts.length && v > cuts[idx]) idx++;
+            return labels[idx];
+          });
+        } else if (scale === 'manual') {
+          const cuts = document.getElementById('calcManualCuts').value
+            .split(',').map(s => parseFloat(s.trim())).filter(x => !isNaN(x)).sort((a, b) => a - b);
+          if (cuts.length < 1) {
+            fb.className = 'text-xs font-medium text-rose-600';
+            fb.textContent = '⚠️ Escribe al menos 1 punto de corte (ej: 12, 24, 36).';
+            return;
+          }
+          const customLabels = document.getElementById('calcLabels').value.split(',').map(s => s.trim()).filter(Boolean);
+          const labels = Array.from({ length: cuts.length + 1 }, (_, i) => customLabels[i] || `Nivel ${i + 1}`);
+          finalVals = baseVals.map(v => {
+            if (v === null) return '';
+            let idx = 0;
+            while (idx < cuts.length && v > cuts[idx]) idx++;
+            return labels[idx];
+          });
+        }
+      }
+
+      const newName = rawName || `Nueva_Col_${state.headers.length + 1}`;
+      state.headers.push(newName);
+      state.types[newName] = colType;
+      state.data.forEach((row, i) => row.push(finalVals[i]));
+      state.createdCols.push(newName);
+
+      const origLabel = checked.length === 1 ? state.headers[checked[0]] : (baseOp === 'sum' ? 'Suma' : 'Promedio');
+      state.lastBaremo = { name: newName };
+
+      fb.className = 'text-xs font-semibold text-emerald-700';
+      fb.textContent = `✅ Columna "${newName}" creada (${colType}). Ya puedes ver el resultado abajo y usarla en Fase 2 y Fase 3.`;
+      refreshAnalysisViews();
+      renderBaremoPreview(newName, origLabel, baseVals, finalVals);
+      addXP(15);
+    }
+
+    function setInterpMode(m) {
+      state.interpMode = m;
+      document.getElementById('btnInterpEasy').className = (m==='easy'?'tab-active':'tab-inactive') + ' border text-xs px-3 py-1 rounded-lg font-semibold';
+      document.getElementById('btnInterpApa').className = (m==='apa'?'tab-active':'tab-inactive') + ' border text-xs px-3 py-1 rounded-lg font-semibold';
+      renderDescriptive();
+    }
+
+    function renderDescriptive() {
+      if (!state.headers.length) return;
+      const v1 = document.getElementById('descVar1').value;
+      const v2 = document.getElementById('descVar2').value;
+      const i1 = state.headers.indexOf(v1);
+      const i2 = state.headers.indexOf(v2);
+      const vals = state.data.map(r => String(r[i1] ?? '').trim()).filter(Boolean);
+      const isNum = state.types[v1] === 'Numérica';
+
+      let labels = [], counts = [];
+      if (isNum) {
+        const nums = vals.map(v => parseFloat(v.replace(',','.'))).filter(n => !isNaN(n));
+        const mean = nums.reduce((a,b)=>a+b,0) / (nums.length || 1);
+        const sorted = [...nums].sort((a,b)=>a-b);
+        const med = sorted[Math.floor(sorted.length/2)] || 0;
+        const min = sorted[0] ?? 0;
+        const max = sorted[sorted.length-1] ?? 0;
+        document.getElementById('descStatsCards').innerHTML = `
+          <div class="bg-teal-50 p-3 rounded-xl"><div class="text-[11px] text-teal-700">Total (n)</div><div class="text-lg font-black">${nums.length}</div></div>
+          <div class="bg-cyan-50 p-3 rounded-xl"><div class="text-[11px] text-cyan-700">Media</div><div class="text-lg font-black">${mean.toFixed(2)}</div></div>
+          <div class="bg-slate-50 p-3 rounded-xl"><div class="text-[11px] text-slate-600">Mediana</div><div class="text-lg font-black">${med.toFixed(2)}</div></div>
+          <div class="bg-slate-50 p-3 rounded-xl"><div class="text-[11px] text-slate-600">Rango</div><div class="text-lg font-black">${min}–${max}</div></div>
+        `;
+        document.getElementById('descInterpretation').textContent = state.interpMode === 'easy'
+          ? `En la vida real, el valor típico de "${v1}" ronda ${mean.toFixed(2)}, con datos que van desde ${min} hasta ${max}.`
+          : `Para la variable ${v1} (n = ${nums.length}), se observó una media de ${mean.toFixed(2)} y una mediana de ${med.toFixed(2)} (mín. = ${min}; máx. = ${max}).`;
+        const freq = {};
+        nums.forEach(n => freq[n] = (freq[n]||0)+1);
+        labels = Object.keys(freq).sort((a,b)=>a-b);
+        counts = labels.map(k => freq[k]);
+      } else {
+        const freq = {};
+        vals.forEach(v => freq[v] = (freq[v]||0)+1);
+        labels = Object.keys(freq);
+        counts = labels.map(k => freq[k]);
+        const top = labels.reduce((a,b) => freq[a]>=freq[b]?a:b, labels[0]);
+        const pct = ((freq[top]/vals.length)*100).toFixed(1);
+        document.getElementById('descStatsCards').innerHTML = `
+          <div class="bg-teal-50 p-3 rounded-xl"><div class="text-[11px] text-teal-700">Total (n)</div><div class="text-lg font-black">${vals.length}</div></div>
+          <div class="bg-cyan-50 p-3 rounded-xl"><div class="text-[11px] text-cyan-700">Categorías</div><div class="text-lg font-black">${labels.length}</div></div>
+          <div class="bg-amber-50 p-3 rounded-xl col-span-2"><div class="text-[11px] text-amber-700">Más frecuente (Moda)</div><div class="text-lg font-black">${top} (${pct}%)</div></div>
+        `;
+        document.getElementById('descInterpretation').textContent = state.interpMode === 'easy'
+          ? `La opción que más se repite en "${v1}" es "${top}", representando el ${pct}% de los casos.`
+          : `En la distribución de ${v1} (n = ${vals.length}), la categoría predominante fue "${top}" con un ${pct}% (f = ${freq[top]}).`;
+      }
+
+      // Tabla univariada con Conteo y %
+      const totalUni = counts.reduce((a,b)=>a+b,0) || 1;
+      document.getElementById('univariateTable').innerHTML = `
+        <thead class="bg-teal-50 text-teal-900 sticky top-0">
+          <tr>
+            <th class="px-3 py-2 border-b">${v1}</th>
+            <th class="px-3 py-2 border-b text-right">Conteo (f)</th>
+            <th class="px-3 py-2 border-b text-right">Porcentaje (%)</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${labels.map((lbl, idx) => {
+            const f = counts[idx];
+            const p = ((f / totalUni) * 100).toFixed(1);
+            return `
+              <tr class="hover:bg-slate-50">
+                <td class="px-3 py-1.5 border-b font-medium">${lbl}</td>
+                <td class="px-3 py-1.5 border-b text-right">${f}</td>
+                <td class="px-3 py-1.5 border-b text-right font-semibold text-teal-700">${p}%</td>
+              </tr>
+            `;
+          }).join('')}
+          <tr class="bg-slate-100 font-bold">
+            <td class="px-3 py-2">Total</td>
+            <td class="px-3 py-2 text-right">${totalUni}</td>
+            <td class="px-3 py-2 text-right">100.0%</td>
+          </tr>
+        </tbody>
+      `;
+
+      // Gráfico didáctico
+      if (state.chart) state.chart.destroy();
+      state.chart = new Chart(document.getElementById('descChart'), {
+        type: 'bar',
+        data: { labels, datasets: [{ label: v1, data: counts, backgroundColor: '#0d9488', borderRadius: 6 }] },
+        options: { plugins: { legend: { display: false } }, responsive: true }
+      });
+
+      // Tabla bivariada con Conteo y % del total
+      const validPairs = state.data
+        .map(r => [String(r[i1]??'').trim(), String(r[i2]??'').trim()])
+        .filter(([a,b]) => a !== '' && b !== '');
+      const rKeys = [...new Set(validPairs.map(p=>p[0]))];
+      const cKeys = [...new Set(validPairs.map(p=>p[1]))];
+      const grandTotal = validPairs.length || 1;
+
+      document.getElementById('crosstabTable').innerHTML = `
+        <thead class="bg-teal-50 text-teal-900 sticky top-0">
+          <tr>
+            <th class="px-3 py-2 border-b">${v1} \\ ${v2}</th>
+            ${cKeys.map(c=>`<th class="px-3 py-2 border-b text-center">${c}</th>`).join('')}
+            <th class="px-3 py-2 border-b text-center bg-teal-100">Total fila</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rKeys.map(rk => {
+            const rowCount = validPairs.filter(p => p[0]===rk).length;
+            const rowPct = ((rowCount/grandTotal)*100).toFixed(1);
+            return `
+              <tr class="hover:bg-slate-50">
+                <td class="px-3 py-1.5 border-b font-semibold">${rk}</td>
+                ${cKeys.map(ck => {
+                  const cnt = validPairs.filter(p => p[0]===rk && p[1]===ck).length;
+                  const pct = ((cnt/grandTotal)*100).toFixed(1);
+                  return `<td class="px-3 py-1.5 border-b text-center"><strong>${cnt}</strong> <span class="text-teal-700 text-[11px]">(${pct}%)</span></td>`;
+                }).join('')}
+                <td class="px-3 py-1.5 border-b text-center font-bold bg-slate-50">${rowCount} <span class="text-slate-600 text-[11px]">(${rowPct}%)</span></td>
+              </tr>
+            `;
+          }).join('')}
+          <tr class="bg-slate-100 font-bold">
+            <td class="px-3 py-2">Total col.</td>
+            ${cKeys.map(ck => {
+              const colCount = validPairs.filter(p => p[1]===ck).length;
+              const colPct = ((colCount/grandTotal)*100).toFixed(1);
+              return `<td class="px-3 py-2 text-center">${colCount} <span class="text-slate-600 text-[11px]">(${colPct}%)</span></td>`;
+            }).join('')}
+            <td class="px-3 py-2 text-center">${grandTotal} (100.0%)</td>
+          </tr>
+        </tbody>
+      `;
+    }
+
+    function updateInfControls() {
+      const mode = document.getElementById('infMode').value;
+      const testSel = document.getElementById('infTest');
+      const v2Wrap = document.getElementById('infVar2Wrap');
+
+      if (mode === '1') {
+        testSel.innerHTML = `<option value="norm">Prueba de Normalidad (Shapiro-Wilk / Asimetría)</option>`;
+        v2Wrap.classList.add('hidden');
+      } else {
+        testSel.innerHTML = `
+          <option value="chi2">Chi-cuadrado (χ²) de independencia</option>
+          <option value="pearson">Correlación de Pearson (r)</option>
+          <option value="spearman">Correlación de Spearman (ρ)</option>
+          <option value="ttest">t de Student (2 grupos)</option>
+          <option value="mwu">U de Mann-Whitney (2 grupos)</option>
+        `;
+        v2Wrap.classList.remove('hidden');
+      }
+
+      const v1 = document.getElementById('infVar1');
+      const v2 = document.getElementById('infVar2');
+      const prev1 = v1.value, prev2 = v2.value;
+      const opts = state.headers.map(h => `<option value="${h}">${h}</option>`).join('');
+      v1.innerHTML = opts;
+      v2.innerHTML = opts;
+      if (state.headers.includes(prev1)) v1.value = prev1;
+      if (state.headers.includes(prev2)) v2.value = prev2;
+      else if (state.headers.length > 1) v2.selectedIndex = 1;
+    }
+
+    function updateFlowchart() {
+      updateInfControls();
+      runInference(false);
+    }
+
+    function erf(x) {
+      const a1 = 0.254829592, a2 = -0.284496736, a3 = 1.421413741, a4 = -1.453152027, a5 = 1.061405429, p = 0.3275911;
+      const sign = x < 0 ? -1 : 1;
+      x = Math.abs(x);
+      const t = 1 / (1 + p * x);
+      const y = 1 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * Math.exp(-x * x);
+      return sign * y;
+    }
+    function normalP(z) {
+      return Math.max(0.0001, Math.min(1, 2 * (1 - 0.5 * (1 + erf(Math.abs(z) / Math.SQRT2)))));
+    }
+    function chi2P(x, df) {
+      if (x <= 0 || df <= 0) return 1;
+      const z = (Math.pow(x / df, 1/3) - (1 - 2 / (9 * df))) / Math.sqrt(2 / (9 * df));
+      return Math.max(0.0001, Math.min(1, 1 - 0.5 * (1 + erf(z / Math.SQRT2))));
+    }
+    function getRanks(arr) {
+      const sorted = arr.map((v, i) => ({ v, i })).sort((a, b) => a.v - b.v);
+      const ranks = new Array(arr.length);
+      for (let i = 0; i < sorted.length; i++) {
+        let j = i;
+        while (j < sorted.length - 1 && sorted[j + 1].v === sorted[i].v) j++;
+        const avgRank = (i + j) / 2 + 1;
+        for (let k = i; k <= j; k++) ranks[sorted[k].i] = avgRank;
+        i = j;
+      }
+      return ranks;
+    }
+    function pearsonR(x, y) {
+      const n = x.length;
+      const mx = x.reduce((a,b)=>a+b,0)/n, my = y.reduce((a,b)=>a+b,0)/n;
+      let num = 0, dx = 0, dy = 0;
+      for (let i = 0; i < n; i++) {
+        num += (x[i]-mx)*(y[i]-my);
+        dx += (x[i]-mx)**2;
+        dy += (y[i]-my)**2;
+      }
+      return (dx === 0 || dy === 0) ? 0 : num / Math.sqrt(dx * dy);
+    }
+
+    function runInference(giveXP = false) {
+      const resBox = document.getElementById('infResult');
+      if (!state.headers.length) return;
+      const mode = document.getElementById('infMode').value;
+      const test = document.getElementById('infTest').value;
+      const v1 = document.getElementById('infVar1').value;
+      const v2 = document.getElementById('infVar2').value;
+      const i1 = state.headers.indexOf(v1);
+      const i2 = state.headers.indexOf(v2);
+
+      let title = '', statText = '', pVal = null, interp = '', ok = true;
+
+      if (mode === '1' || test === 'norm') {
+        const nums = state.data.map(r => parseFloat(String(r[i1]??'').replace(',','.'))).filter(n => !isNaN(n));
+        if (nums.length < 4) {
+          ok = false; interp = 'Se necesitan al menos 4 datos numéricos en la variable elegida.';
+        } else {
+          const n = nums.length;
+          const m = nums.reduce((a,b)=>a+b,0)/n;
+          const sd = Math.sqrt(nums.reduce((a,b)=>a+(b-m)**2,0)/n) || 1;
+          const skew = nums.reduce((a,b)=>a+((b-m)/sd)**3,0)/n;
+          const kurt = nums.reduce((a,b)=>a+((b-m)/sd)**4,0)/n - 3;
+          const jb = (n/6)*(skew**2 + (kurt**2)/4);
+          pVal = chi2P(jb, 2);
+          title = `Normalidad de "${v1}"`;
+          statText = `JB = ${jb.toFixed(3)} · Asimetría = ${skew.toFixed(2)} · Curtosis = ${kurt.toFixed(2)} (n = ${n})`;
+          interp = pVal >= 0.05
+            ? `p = ${pVal.toFixed(4)} (≥ 0.05): Los datos presentan comportamiento compatible con una distribución normal. Puedes usar pruebas paramétricas (Pearson, t de Student).`
+            : `p = ${pVal.toFixed(4)} (< 0.05): Los datos NO siguen una distribución normal. Se recomienda usar pruebas no paramétricas (Spearman, U de Mann-Whitney).`;
+        }
+      } else if (test === 'chi2') {
+        const pairs = state.data.map(r => [String(r[i1]??'').trim(), String(r[i2]??'').trim()]).filter(p => p[0] && p[1]);
+        const rKeys = [...new Set(pairs.map(p=>p[0]))], cKeys = [...new Set(pairs.map(p=>p[1]))];
+        if (rKeys.length < 2 || cKeys.length < 2) {
+          ok = false; interp = 'Ambas variables deben tener al menos 2 categorías distintas.';
+        } else {
+          const n = pairs.length;
+          const rTot = {}, cTot = {}, obs = {};
+          rKeys.forEach(r => { rTot[r]=0; obs[r]={}; cKeys.forEach(c => obs[r][c]=0); });
+          cKeys.forEach(c => cTot[c]=0);
+          pairs.forEach(([r,c]) => { obs[r][c]++; rTot[r]++; cTot[c]++; });
+          let chi2 = 0;
+          rKeys.forEach(r => cKeys.forEach(c => {
+            const exp = (rTot[r]*cTot[c])/n;
+            if (exp > 0) chi2 += ((obs[r][c]-exp)**2)/exp;
+          }));
+          const df = (rKeys.length-1)*(cKeys.length-1);
+          pVal = chi2P(chi2, df);
+          title = `Chi-cuadrado: "${v1}" vs "${v2}"`;
+          statText = `χ² = ${chi2.toFixed(3)} · gl = ${df} · n = ${n}`;
+          interp = pVal < 0.05
+            ? `p = ${pVal.toFixed(4)} (< 0.05): Existe asociación estadísticamente significativa entre "${v1}" y "${v2}".`
+            : `p = ${pVal.toFixed(4)} (≥ 0.05): No se encontró evidencia suficiente de asociación entre "${v1}" y "${v2}".`;
+        }
+      } else if (test === 'pearson' || test === 'spearman') {
+        const pairs = state.data.map(r => [
+          parseFloat(String(r[i1]??'').replace(',','.')),
+          parseFloat(String(r[i2]??'').replace(',','.'))
+        ]).filter(([a,b]) => !isNaN(a) && !isNaN(b));
+        if (pairs.length < 4) {
+          ok = false; interp = 'Se necesitan al menos 4 pares de datos numéricos válidos.';
+        } else {
+          const x = pairs.map(p=>p[0]), y = pairs.map(p=>p[1]);
+          const r = test === 'pearson' ? pearsonR(x, y) : pearsonR(getRanks(x), getRanks(y));
+          const n = pairs.length;
+          const t = Math.abs(r) >= 0.9999 ? 99 : Math.abs(r) * Math.sqrt((n-2)/(1-r*r));
+          pVal = normalP(t);
+          const sym = test === 'pearson' ? 'r' : 'ρ';
+          title = `${test==='pearson'?'Pearson':'Spearman'}: "${v1}" vs "${v2}"`;
+          statText = `${sym} = ${r.toFixed(3)} · n = ${n}`;
+          interp = pVal < 0.05
+            ? `p = ${pVal.toFixed(4)} (< 0.05): Existe correlación ${r>0?'positiva':'negativa'} significativa (fuerza: ${Math.abs(r)>=0.7?'alta':Math.abs(r)>=0.4?'moderada':'baja'}).`
+            : `p = ${pVal.toFixed(4)} (≥ 0.05): No se encontró correlación estadísticamente significativa entre las variables.`;
+        }
+      } else if (test === 'ttest' || test === 'mwu') {
+        const pairs = state.data.map(r => [
+          parseFloat(String(r[i1]??'').replace(',','.')),
+          String(r[i2]??'').trim()
+        ]).filter(([a,g]) => !isNaN(a) && g !== '');
+        const grps = [...new Set(pairs.map(p=>p[1]))];
+        if (grps.length !== 2) {
+          ok = false; interp = `La variable de grupo "${v2}" debe tener exactamente 2 categorías (actualmente tiene ${grps.length}).`;
+        } else {
+          const g1 = pairs.filter(p=>p[1]===grps[0]).map(p=>p[0]);
+          const g2 = pairs.filter(p=>p[1]===grps[1]).map(p=>p[0]);
+          if (test === 'ttest') {
+            const m1 = g1.reduce((a,b)=>a+b,0)/g1.length, m2 = g2.reduce((a,b)=>a+b,0)/g2.length;
+            const v1s = g1.reduce((a,b)=>a+(b-m1)**2,0)/Math.max(1,g1.length-1);
+            const v2s = g2.reduce((a,b)=>a+(b-m2)**2,0)/Math.max(1,g2.length-1);
+            const se = Math.sqrt(v1s/g1.length + v2s/g2.length) || 1;
+            const t = (m1 - m2) / se;
+            pVal = normalP(t);
+            title = `t de Student: "${v1}" según "${v2}"`;
+            statText = `t = ${t.toFixed(3)} · ${grps[0]} (x̄=${m1.toFixed(2)}) vs ${grps[1]} (x̄=${m2.toFixed(2)})`;
+          } else {
+            const all = [...g1, ...g2];
+            const ranks = getRanks(all);
+            const r1 = ranks.slice(0, g1.length).reduce((a,b)=>a+b,0);
+            const u1 = r1 - (g1.length*(g1.length+1))/2;
+            const mu = (g1.length*g2.length)/2;
+            const su = Math.sqrt((g1.length*g2.length*(g1.length+g2.length+1))/12) || 1;
+            const z = (u1 - mu) / su;
+            pVal = normalP(z);
+            title = `U de Mann-Whitney: "${v1}" según "${v2}"`;
+            statText = `U = ${u1.toFixed(1)} · z = ${z.toFixed(3)} · n₁=${g1.length}, n₂=${g2.length}`;
+          }
+          interp = pVal < 0.05
+            ? `p = ${pVal.toFixed(4)} (< 0.05): Existe diferencia estadísticamente significativa entre "${grps[0]}" y "${grps[1]}".`
+            : `p = ${pVal.toFixed(4)} (≥ 0.05): No hay evidencia de diferencia significativa entre "${grps[0]}" y "${grps[1]}".`;
+        }
+      }
+
+      resBox.classList.remove('hidden');
+      if (!ok) {
+        resBox.className = 'bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 text-sm text-amber-900 font-medium';
+        resBox.innerHTML = `⚠️ ${interp}`;
+        return;
+      }
+
+      resBox.className = 'bg-teal-50 border-2 border-teal-300 rounded-2xl p-5 space-y-2';
+      resBox.innerHTML = `
+        <div class="text-xs font-bold uppercase text-teal-700">${title}</div>
+        <div class="text-lg sm:text-xl font-black text-teal-950">${statText}</div>
+        <div class="inline-block text-xs font-bold px-2.5 py-1 rounded-full ${pVal < 0.05 ? 'bg-teal-600 text-white' : 'bg-slate-200 text-slate-700'}">
+          p-valor ≈ ${pVal < 0.0001 ? '< 0.0001' : pVal.toFixed(4)} ${pVal < 0.05 ? '(Significativo)' : '(No significativo)'}
+        </div>
+        <p class="text-sm text-slate-700 pt-1">${interp}</p>
+      `;
+      if (giveXP) addXP(15);
+    }
+
+    function answerChallenge(correct) {
+      const fb = document.getElementById('challengeFeedback');
+      fb.classList.remove('hidden');
+      if (correct) {
+        fb.className = 'text-xs mt-3 font-semibold text-teal-700';
+        fb.textContent = '¡Correcto! U de Mann-Whitney es la prueba adecuada para 2 grupos independientes sin normalidad. (+50 XP)';
+        addXP(50);
+      } else {
+        fb.className = 'text-xs mt-3 font-semibold text-rose-700';
+        fb.textContent = 'Casi. Como los datos NO son normales y comparas 2 grupos independientes, prueba con otra opción.';
+      }
+    }
+
+    updateHeader();
+    if (!state.user) showWelcomeModal();
+    setDataset(SAMPLES.jueces);
+    updateFlowchart();
+  </script>
+</body>
+</html>
