@@ -1453,8 +1453,9 @@
         return;
       }
       crossSection.classList.remove('hidden');
-
       const i2 = state.headers.indexOf(v2);
+      if (i2 === -1) return;
+
       const validPairs = state.data
         .map(r => [String(r[i1]??'').trim(), String(r[i2]??'').trim()])
         .filter(([a,b]) => a !== '' && b !== '');
