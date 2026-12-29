@@ -411,9 +411,15 @@
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div class="border border-slate-200 rounded-xl p-4">
+            <div id="chartTypeToggle" class="flex items-center gap-2 mb-2 hidden">
+              <span class="text-[11px] font-semibold text-slate-500">Vista:</span>
+              <button onclick="setChartStyle('bar')" id="btnChartBar" class="tab-active border text-xs px-2.5 py-1 rounded-lg font-semibold">📊 Barras</button>
+              <button onclick="setChartStyle('doughnut')" id="btnChartDonut" class="tab-inactive border text-xs px-2.5 py-1 rounded-lg font-semibold">🍩 Dona</button>
+            </div>
             <canvas id="descChart" height="220"></canvas>
-            <p class="text-xs text-slate-500 mt-2 italic">💡 Qué mirar: observa qué barras son más altas o dónde se concentran la mayoría de tus datos.</p>
+            <p class="text-xs text-slate-500 mt-2 italic">💡 Qué mirar: observa dónde se concentran la mayoría de tus datos.</p>
           </div>
+
           <div class="border border-slate-200 rounded-xl p-4 flex flex-col justify-between space-y-3">
             <div>
               <div class="flex gap-2 mb-2">
@@ -584,6 +590,7 @@
       createdCols: [],
       lastBaremo: null,
       interpMode: 'easy',
+      chartStyle: 'bar',
       chart: null
     };
 
@@ -1236,6 +1243,12 @@
       document.getElementById('btnInterpEasy').className = (m==='easy'?'tab-active':'tab-inactive') + ' border text-xs px-3 py-1 rounded-lg font-semibold';
       document.getElementById('btnInterpApa').className = (m==='apa'?'tab-active':'tab-inactive') + ' border text-xs px-3 py-1 rounded-lg font-semibold';
       renderDescriptive();
+     }
+      function setChartStyle(style) {
+      state.chartStyle = style;
+      document.getElementById('btnChartBar').className = (style === 'bar' ? 'tab-active' : 'tab-inactive') + ' border text-xs px-2.5 py-1 rounded-lg font-semibold';
+      document.getElementById('btnChartDonut').className = (style === 'doughnut' ? 'tab-active' : 'tab-inactive') + ' border text-xs px-2.5 py-1 rounded-lg font-semibold';
+      renderDescriptive();
     }
 
     function renderDescriptive() {
@@ -1315,13 +1328,204 @@
         </tbody>
       `;
 
-      // Gráfico didáctico
+             // Gráfico automático: Histograma para Numérica | Barras o Dona para Nominal y Ordinal
+      const varType = state.types[v1] || 'Nominal';
+      const toggleWrap = document.getElementById('chartTypeToggle');
+      toggleWrap.classList.toggle('hidden', varType === 'Numérica');
+
+      let chartConfig;
+      if (varType === 'Numérica') {
+        chartConfig = {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [{
+              label: `Frecuencia de ${v1}`,
+              data: counts,
+              backgroundColor: '#0891b2',
+              borderColor: '#ffffff',
+              borderWidth: 1,
+              borderRadius: 2,
+              categoryPercentage: 1.0,
+              barPercentage: 0.98
+            }]
+          },
+          options: {
+            plugins: {
+              legend: { display: false },
+              title: { display: true, text: `Histograma (${varType}) — distribución en intervalos`, color: '#0e7490', font: { size: 12 } }
+            },
+            responsive: true,
+            scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+          }
+        };
+      } else {
+        const isOrd = varType === 'Ordinal';
+        const palette = isOrd
+          ? labels.map((_, i) => {
+              const ratio = labels.length > 1 ? i / (labels.length - 1) : 1;
+              return `hsl(258, 65%, ${Math.round(72 - ratio * 34)}%)`;
+            })
+          : ['#0d9488', '#0284c7', '#f59e0b', '#8b5cf6', '#e11d48', '#10b981', '#64748b'];
+
+        if (state.chartStyle === 'doughnut') {
+          chartConfig = {
+            type: 'doughnut',
+            data: {
+              labels,
+              datasets: [{
+                label: v1,
+                data: counts,
+                backgroundColor: labels.map((_, i) => palette[i % palette.length]),
+                borderWidth: 2,
+                borderColor: '#ffffff'
+              }]
+            },
+            options: {
+              plugins: {
+                legend: { position: 'bottom' },
+                title: { display: true, text: `Gráfico de dona (${varType}) — proporción por categoría`, color: isOrd ? '#6d28d9' : '#0f766e', font: { size: 12 } }
+              },
+              responsive: true
+            }
+          };
+        } else {
+          chartConfig = {
+            type: 'bar',
+            data: {
+              labels,
+              datasets: [{
+                label: `Frecuencia de ${v1}`,
+                data: counts,
+                backgroundColor: labels.map((_, i) => palette[i % palette.length]),
+                borderRadius: 6,
+                categoryPercentage: 0.75,
+                barPercentage: 0.85
+              }]
+            },
+            options: {
+              plugins: {
+                legend: { display: false },
+                title: { display: true, text: isOrd ? `Barras ordenadas (${varType}) — el color refleja el nivel` : `Gráfico de barras (${varType}) — categorías independientes`, color: isOrd ? '#6d28d9' : '#0f766e', font: { size: 12 } }
+              },
+              responsive: true,
+              scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+            }
+          };
+        }
+      }
+
       if (state.chart) state.chart.destroy();
-      state.chart = new Chart(document.getElementById('descChart'), {
-        type: 'bar',
-        data: { labels, datasets: [{ label: v1, data: counts, backgroundColor: '#0d9488', borderRadius: 6 }] },
-        options: { plugins: { legend: { display: false } }, responsive: true }
-      });
+      state.chart = new Chart(document.getElementById('descChart'), chartConfig);
+
+
+      if (varType === 'Numérica') {
+        // Histograma (barras juntas en intervalos)
+        chartConfig = {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [{
+              label: `Frecuencia de ${v1}`,
+              data: counts,
+              backgroundColor: '#0891b2',
+              borderColor: '#ffffff',
+              borderWidth: 1,
+              borderRadius: 2,
+              categoryPercentage: 1.0,
+              barPercentage: 0.98
+            }]
+          },
+          options: {
+            plugins: {
+              legend: { display: false },
+              title: { display: true, text: `Histograma (${varType}) — distribución en intervalos`, color: '#0e7490', font: { size: 12 } }
+            },
+            responsive: true,
+            scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+          }
+        };
+      } else if (varType === 'Nominal' && labels.length <= 5) {
+        // Gráfico de Dona para nominales con pocas categorías (ej. Sexo, Modalidad)
+        const palette = ['#0d9488', '#0284c7', '#f59e0b', '#8b5cf6', '#e11d48'];
+        chartConfig = {
+          type: 'doughnut',
+          data: {
+            labels,
+            datasets: [{
+              label: v1,
+              data: counts,
+              backgroundColor: labels.map((_, i) => palette[i % palette.length]),
+              borderWidth: 2,
+              borderColor: '#ffffff'
+            }]
+          },
+          options: {
+            plugins: {
+              legend: { position: 'bottom' },
+              title: { display: true, text: `Gráfico circular / dona (${varType}) — proporción por categoría`, color: '#0f766e', font: { size: 12 } }
+            },
+            responsive: true
+          }
+        };
+      } else if (varType === 'Ordinal') {
+        // Barras ordenadas con degradado de intensidad (indica jerarquía)
+        const ordColors = labels.map((_, i) => {
+          const ratio = labels.length > 1 ? i / (labels.length - 1) : 1;
+          const lightness = Math.round(72 - ratio * 34); // de claro a oscuro
+          return `hsl(258, 65%, ${lightness}%)`;
+        });
+        chartConfig = {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [{
+              label: `Frecuencia de ${v1}`,
+              data: counts,
+              backgroundColor: ordColors,
+              borderRadius: 6,
+              categoryPercentage: 0.75,
+              barPercentage: 0.85
+            }]
+          },
+          options: {
+            plugins: {
+              legend: { display: false },
+              title: { display: true, text: `Barras ordenadas (${varType}) — el color refleja el nivel`, color: '#6d28d9', font: { size: 12 } }
+            },
+            responsive: true,
+            scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+          }
+        };
+      } else {
+        // Nominal con >5 categorías: barras separadas
+        chartConfig = {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [{
+              label: `Frecuencia de ${v1}`,
+              data: counts,
+              backgroundColor: '#0d9488',
+              borderRadius: 6,
+              categoryPercentage: 0.75,
+              barPercentage: 0.85
+            }]
+          },
+          options: {
+            plugins: {
+              legend: { display: false },
+              title: { display: true, text: `Gráfico de barras (${varType}) — categorías independientes`, color: '#0f766e', font: { size: 12 } }
+            },
+            responsive: true,
+            scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+          }
+        };
+      }
+
+      if (state.chart) state.chart.destroy();
+      state.chart = new Chart(document.getElementById('descChart'), chartConfig);
+
 
       // Tabla bivariada con Conteo y % del total
       const validPairs = state.data
