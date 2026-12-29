@@ -1355,13 +1355,49 @@
         </tbody>
       `;
 
-      // Gráfico automático: Histograma para Numérica | Barras o Dona para Nominal y Ordinal
+      // Gráfico automático: Univariado (1 variable) o Barras Agrupadas (2 variables)
       const varType = state.types[v1] || 'Nominal';
       const toggleWrap = document.getElementById('chartTypeToggle');
-      if (toggleWrap) toggleWrap.classList.toggle('hidden', varType === 'Numérica');
+      const isBivariate = Boolean(v2);
+      if (toggleWrap) toggleWrap.classList.toggle('hidden', isBivariate || varType === 'Numérica');
 
       let chartConfig;
-      if (varType === 'Numérica') {
+      if (isBivariate) {
+        // Gráfico bivariado: Barras agrupadas (v1 en el eje X, categorías de v2 en colores)
+        const i2 = state.headers.indexOf(v2);
+        const validPairs = state.data
+          .map(r => [String(r[i1] ?? '').trim(), String(r[i2] ?? '').trim()])
+          .filter(([a, b]) => a !== '' && b !== '');
+        const xKeys = [...new Set(validPairs.map(p => p[0]))];
+        const gKeys = [...new Set(validPairs.map(p => p[1]))];
+        const palette = ['#0d9488', '#0284c7', '#f59e0b', '#8b5cf6', '#e11d48', '#10b981', '#64748b'];
+
+        chartConfig = {
+          type: 'bar',
+          data: {
+            labels: xKeys,
+            datasets: gKeys.map((gk, idx) => ({
+              label: gk,
+              data: xKeys.map(xk => validPairs.filter(p => p[0] === xk && p[1] === gk).length),
+              backgroundColor: palette[idx % palette.length],
+              borderRadius: 6
+            }))
+          },
+          options: {
+            plugins: {
+              legend: { position: 'bottom' },
+              title: {
+                display: true,
+                text: `Barras agrupadas: ${v1} × ${v2}`,
+                color: '#0f766e',
+                font: { size: 12 }
+              }
+            },
+            responsive: true,
+            scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+          }
+        };
+      } else if (varType === 'Numérica') {
         chartConfig = {
           type: 'bar',
           data: {
@@ -1444,6 +1480,7 @@
 
       if (state.chart) state.chart.destroy();
       state.chart = new Chart(document.getElementById('descChart'), chartConfig);
+
 
       // Tabla bivariada (se oculta si "Segunda variable" está en "Ninguna")
       const crossTbl = document.getElementById('crosstabTable');
