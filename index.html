@@ -999,11 +999,12 @@
       const v1Prev = document.getElementById('descVar1').value;
       const v2Prev = document.getElementById('descVar2').value;
       const opts = state.headers.map(h => `<option value="${h}">${h}</option>`).join('');
-      document.getElementById('descVar1').innerHTML = opts;
-      document.getElementById('descVar2').innerHTML = opts;
+      document.getElementById('descVar2').innerHTML = `<option value="">— Ninguna (solo 1 variable / univariado) —</option>` + opts;
       if (state.headers.includes(v1Prev)) document.getElementById('descVar1').value = v1Prev;
-      if (state.headers.includes(v2Prev)) document.getElementById('descVar2').value = v2Prev;
-      else if (state.headers.length > 1) document.getElementById('descVar2').selectedIndex = 1;
+      if (v2Prev === '' || state.headers.includes(v2Prev)) document.getElementById('descVar2').value = v2Prev;
+      else document.getElementById('descVar2').value = '';
+
+
     }
 
     function deleteCreatedColumn(name) {
@@ -1256,7 +1257,6 @@
       const v1 = document.getElementById('descVar1').value;
       const v2 = document.getElementById('descVar2').value;
       const i1 = state.headers.indexOf(v1);
-      const i2 = state.headers.indexOf(v2);
       const vals = state.data.map(r => String(r[i1] ?? '').trim()).filter(Boolean);
       const isNum = state.types[v1] === 'Numérica';
 
@@ -1277,7 +1277,9 @@
         document.getElementById('descInterpretation').textContent = state.interpMode === 'easy'
           ? `En la vida real, el valor típico de "${v1}" ronda ${mean.toFixed(2)}, con datos que van desde ${min} hasta ${max}.`
           : `Para la variable ${v1} (n = ${nums.length}), se observó una media de ${mean.toFixed(2)} y una mediana de ${med.toFixed(2)} (mín. = ${min}; máx. = ${max}).`;
-                const uniqueNums = [...new Set(nums)];
+
+        // Agrupar en intervalos (Histograma con Regla de Sturges) si hay más de 6 valores distintos
+        const uniqueNums = [...new Set(nums)];
         if (uniqueNums.length > 6 && max > min) {
           const k = Math.max(4, Math.min(8, Math.round(1 + 3.322 * Math.log10(nums.length))));
           const binWidth = (max - min) / k;
@@ -1299,7 +1301,6 @@
           labels = Object.keys(freq).sort((a,b)=>a-b);
           counts = labels.map(k => freq[k]);
         }
-
       } else {
         const freq = {};
         vals.forEach(v => freq[v] = (freq[v]||0)+1);
@@ -1322,7 +1323,7 @@
       document.getElementById('univariateTable').innerHTML = `
         <thead class="bg-teal-50 text-teal-900 sticky top-0">
           <tr>
-            <th class="px-3 py-2 border-b">${v1}</th>
+            <th class="px-3 py-2 border-b">${isNum && labels.some(l => l.includes('–')) ? `${v1} (Intervalos)` : v1}</th>
             <th class="px-3 py-2 border-b text-right">Conteo (f)</th>
             <th class="px-3 py-2 border-b text-right">Porcentaje (%)</th>
           </tr>
@@ -1347,10 +1348,10 @@
         </tbody>
       `;
 
-             // Gráfico automático: Histograma para Numérica | Barras o Dona para Nominal y Ordinal
+      // Gráfico automático: Histograma para Numérica | Barras o Dona para Nominal y Ordinal
       const varType = state.types[v1] || 'Nominal';
       const toggleWrap = document.getElementById('chartTypeToggle');
-      toggleWrap.classList.toggle('hidden', varType === 'Numérica');
+      if (toggleWrap) toggleWrap.classList.toggle('hidden', varType === 'Numérica');
 
       let chartConfig;
       if (varType === 'Numérica') {
@@ -1437,116 +1438,16 @@
       if (state.chart) state.chart.destroy();
       state.chart = new Chart(document.getElementById('descChart'), chartConfig);
 
-
-      if (varType === 'Numérica') {
-        // Histograma (barras juntas en intervalos)
-        chartConfig = {
-          type: 'bar',
-          data: {
-            labels,
-            datasets: [{
-              label: `Frecuencia de ${v1}`,
-              data: counts,
-              backgroundColor: '#0891b2',
-              borderColor: '#ffffff',
-              borderWidth: 1,
-              borderRadius: 2,
-              categoryPercentage: 1.0,
-              barPercentage: 0.98
-            }]
-          },
-          options: {
-            plugins: {
-              legend: { display: false },
-              title: { display: true, text: `Histograma (${varType}) — distribución en intervalos`, color: '#0e7490', font: { size: 12 } }
-            },
-            responsive: true,
-            scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
-          }
-        };
-      } else if (varType === 'Nominal' && labels.length <= 5) {
-        // Gráfico de Dona para nominales con pocas categorías (ej. Sexo, Modalidad)
-        const palette = ['#0d9488', '#0284c7', '#f59e0b', '#8b5cf6', '#e11d48'];
-        chartConfig = {
-          type: 'doughnut',
-          data: {
-            labels,
-            datasets: [{
-              label: v1,
-              data: counts,
-              backgroundColor: labels.map((_, i) => palette[i % palette.length]),
-              borderWidth: 2,
-              borderColor: '#ffffff'
-            }]
-          },
-          options: {
-            plugins: {
-              legend: { position: 'bottom' },
-              title: { display: true, text: `Gráfico circular / dona (${varType}) — proporción por categoría`, color: '#0f766e', font: { size: 12 } }
-            },
-            responsive: true
-          }
-        };
-      } else if (varType === 'Ordinal') {
-        // Barras ordenadas con degradado de intensidad (indica jerarquía)
-        const ordColors = labels.map((_, i) => {
-          const ratio = labels.length > 1 ? i / (labels.length - 1) : 1;
-          const lightness = Math.round(72 - ratio * 34); // de claro a oscuro
-          return `hsl(258, 65%, ${lightness}%)`;
-        });
-        chartConfig = {
-          type: 'bar',
-          data: {
-            labels,
-            datasets: [{
-              label: `Frecuencia de ${v1}`,
-              data: counts,
-              backgroundColor: ordColors,
-              borderRadius: 6,
-              categoryPercentage: 0.75,
-              barPercentage: 0.85
-            }]
-          },
-          options: {
-            plugins: {
-              legend: { display: false },
-              title: { display: true, text: `Barras ordenadas (${varType}) — el color refleja el nivel`, color: '#6d28d9', font: { size: 12 } }
-            },
-            responsive: true,
-            scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
-          }
-        };
-      } else {
-        // Nominal con >5 categorías: barras separadas
-        chartConfig = {
-          type: 'bar',
-          data: {
-            labels,
-            datasets: [{
-              label: `Frecuencia de ${v1}`,
-              data: counts,
-              backgroundColor: '#0d9488',
-              borderRadius: 6,
-              categoryPercentage: 0.75,
-              barPercentage: 0.85
-            }]
-          },
-          options: {
-            plugins: {
-              legend: { display: false },
-              title: { display: true, text: `Gráfico de barras (${varType}) — categorías independientes`, color: '#0f766e', font: { size: 12 } }
-            },
-            responsive: true,
-            scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
-          }
-        };
+      // Tabla bivariada (se oculta si "Segunda variable" está en "Ninguna")
+      const crossTbl = document.getElementById('crosstabTable');
+      const crossSection = crossTbl.closest('div').parentElement;
+      if (!v2) {
+        crossSection.classList.add('hidden');
+        return;
       }
+      crossSection.classList.remove('hidden');
 
-      if (state.chart) state.chart.destroy();
-      state.chart = new Chart(document.getElementById('descChart'), chartConfig);
-
-
-      // Tabla bivariada con Conteo y % del total
+      const i2 = state.headers.indexOf(v2);
       const validPairs = state.data
         .map(r => [String(r[i1]??'').trim(), String(r[i2]??'').trim()])
         .filter(([a,b]) => a !== '' && b !== '');
@@ -1554,7 +1455,7 @@
       const cKeys = [...new Set(validPairs.map(p=>p[1]))];
       const grandTotal = validPairs.length || 1;
 
-      document.getElementById('crosstabTable').innerHTML = `
+      crossTbl.innerHTML = `
         <thead class="bg-teal-50 text-teal-900 sticky top-0">
           <tr>
             <th class="px-3 py-2 border-b">${v1} \\ ${v2}</th>
@@ -1590,6 +1491,7 @@
         </tbody>
       `;
     }
+
 
     function updateInfControls() {
       const mode = document.getElementById('infMode').value;
