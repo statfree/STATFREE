@@ -1084,8 +1084,8 @@
 
     function renderBaremoPreview(newName, origLabel, origVals, finalVals) {
       document.getElementById('baremoPreviewWrap').classList.remove('hidden');
-      document.getElementById('baremoPreviewMeta').textContent = `Primeros ${Math.min(8, origVals.length)} casos · ${finalVals.filter(v => v !== '').length} válidos`;
-
+      const metaEl = document.getElementById('baremoPreviewMeta');
+      if (metaEl) metaEl.textContent = `Primeros ${Math.min(8, origVals.length)} casos · ${finalVals.filter(v => v !== '').length} válidos`;
       document.getElementById('baremoCompareTable').innerHTML = `
         <thead class="bg-slate-100 text-slate-700">
           <tr>
@@ -1254,9 +1254,16 @@
 
     function renderDescriptive() {
       if (!state.headers.length) return;
-      const v1 = document.getElementById('descVar1').value;
+      const d1 = document.getElementById('descVar1');
+      if (!d1.options.length) {
+        const opts = state.headers.map(h => `<option value="${h}">${h}</option>`).join('');
+        d1.innerHTML = opts;
+        d1.selectedIndex = 0;
+      }
+      const v1 = d1.value || state.headers[0];
       const v2 = document.getElementById('descVar2').value;
       const i1 = state.headers.indexOf(v1);
+      if (i1 === -1) return;
       const vals = state.data.map(r => String(r[i1] ?? '').trim()).filter(Boolean);
       const isNum = state.types[v1] === 'Numérica';
 
