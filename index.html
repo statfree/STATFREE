@@ -996,15 +996,15 @@
       }
 
       // Actualizar selectores de Fase 2 conservando selección previa
-      const v1Prev = document.getElementById('descVar1').value;
+            const v1Prev = document.getElementById('descVar1').value;
       const v2Prev = document.getElementById('descVar2').value;
       const opts = state.headers.map(h => `<option value="${h}">${h}</option>`).join('');
+      document.getElementById('descVar1').innerHTML = opts;
       document.getElementById('descVar2').innerHTML = `<option value="">— Ninguna (solo 1 variable / univariado) —</option>` + opts;
       if (state.headers.includes(v1Prev)) document.getElementById('descVar1').value = v1Prev;
+      else if (state.headers.length > 0) document.getElementById('descVar1').selectedIndex = 0;
       if (v2Prev === '' || state.headers.includes(v2Prev)) document.getElementById('descVar2').value = v2Prev;
       else document.getElementById('descVar2').value = '';
-
-
     }
 
     function deleteCreatedColumn(name) {
