@@ -1324,7 +1324,27 @@
       } else {
         const freq = {};
         vals.forEach(v => freq[v] = (freq[v]||0)+1);
-        labels = Object.keys(freq);
+        labels = Object.keys(freq).sort((a, b) => {
+          // 1) Si contienen números (ej: "1 año", "2 años", "Estanino 1", "Nivel 2"), ordenar numéricamente
+          const na = parseFloat(a.replace(',', '.').match(/-?\d+(\.\d+)?/)?.[0]);
+          const nb = parseFloat(b.replace(',', '.').match(/-?\d+(\.\d+)?/)?.[0]);
+          if (!isNaN(na) && !isNaN(nb)) return na - nb;
+
+          // 2) Si es una escala ordinal de texto común (ej: Bajo, Medio, Alto / No, Leve, Moderada)
+          const rank = s => {
+            const t = s.toLowerCase();
+            if (/^no\b|ningun|muy bajo|deficiente|bajo/.test(t)) return 1;
+            if (/leve|regular|medio/.test(t)) return 2;
+            if (/moderad|buen/.test(t)) return 3;
+            if (/sever|grav|alto|excelente/.test(t)) return 4;
+            if (/muy alto/.test(t)) return 5;
+            return 99;
+          };
+          const ra = rank(a), rb = rank(b);
+          if (ra !== rb) return ra - rb;
+
+          return a.localeCompare(b, 'es');
+        });
         counts = labels.map(k => freq[k]);
         const top = labels.reduce((a,b) => freq[a]>=freq[b]?a:b, labels[0]);
         const pct = ((freq[top]/vals.length)*100).toFixed(1);
